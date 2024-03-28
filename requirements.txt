@@ -1,0 +1,8 @@
+# supported python version python == 3.9
+# specific versions encouraged for numerical packages
+pandas == 1.5.3
+numpy == 1.24.3
+scipy == 1.10.1
+welly == 0.5.2
+lasio == 0.31
+wellpathpy == 0.5.0
