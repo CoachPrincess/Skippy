@@ -17,16 +17,18 @@ def gen_file_name(las):
 
 
 def set_curve_mnemonic(las, config):
+    o_mneonic_dict = {}
     for curve_i in las.curves[:]:
         for alias, alias_list in config.items():
             if curve_i.mnemonic in alias_list:
+                o_mneonic_dict[alias] = curve_i.mnemonic
                 curve_i.mnemonic = alias
             else:
                 # log an warning
                 # Columns not defined in config to be dropped
                 # FIXME what should this warning say?
                 pass
-    return las
+    return las, o_mneonic_dict
 
 
 def set_curve_units(las, config):
@@ -41,10 +43,10 @@ def set_curve_units(las, config):
     return las
 
 
-def set_curve_descriptions(las, config):
+def set_curve_descriptions(las, config, o_mnemonic_dict):
     for curve_i in las.curves[:]:
         if curve_i.mnemonic.lower() in [x.lower() for x in config.keys()]:
-            curve_i.descr = config[curve_i.mnemonic]
+            curve_i.descr = config[curve_i.mnemonic] + f' - Source File Mnemoic [{o_mnemonic_dict[curve_i.mnemonic]}]'
         else:
             las.delete_curve(curve_i.mnemonic)
             # log an warning
@@ -65,9 +67,9 @@ def correct_meta_data(las_obj: LASFile, config: dict, save: bool = False):
     units_config = config["units"]
     descr_config = config["descriptions"]
 
-    las1 = set_curve_mnemonic(las_obj, meta_alias_config)
+    las1, o_mnemonic_dict = set_curve_mnemonic(las_obj, meta_alias_config)
     las2 = set_curve_units(las1, units_config)
-    las3 = set_curve_descriptions(las2, descr_config)
+    las3 = set_curve_descriptions(las2, descr_config, o_mnemonic_dict)
 
     if save:
         output_file_path = Path(config["save_path"]) / gen_file_name(
