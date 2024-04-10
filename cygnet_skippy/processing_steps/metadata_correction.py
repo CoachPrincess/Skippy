@@ -17,7 +17,7 @@ def gen_file_name(las):
 
 
 def set_curve_mnemonic(las, config):
-    for curve_i in las.header["Curves"]:
+    for curve_i in las.curves[:]:
         for alias, alias_list in config.items():
             if curve_i.mnemonic in alias_list:
                 curve_i.mnemonic = alias
@@ -30,7 +30,7 @@ def set_curve_mnemonic(las, config):
 
 
 def set_curve_units(las, config):
-    for curve_i in las.header["Curves"]:
+    for curve_i in las.curves[:]:
         if curve_i.mnemonic.lower() in [x.lower() for x in config.keys()]:
             curve_i.unit = config[curve_i.mnemonic]
         else:
@@ -42,16 +42,16 @@ def set_curve_units(las, config):
 
 
 def set_curve_descriptions(las, config):
-    for curve_i in las.header["Curves"]:
+    for curve_i in las.curves[:]:
         if curve_i.mnemonic.lower() in [x.lower() for x in config.keys()]:
             curve_i.descr = config[curve_i.mnemonic]
         else:
+            las.delete_curve(curve_i.mnemonic)
             # log an warning
             # FIXME what should this warning say?
             # there should be no cases curves that don't have defined description
             pass
     return las
-
 
 def correct_meta_data(las_obj: LASFile, config: dict, save: bool = False):
     """Corrects meta data to facilitate later reprocessing.
