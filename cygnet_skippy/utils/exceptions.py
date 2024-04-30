@@ -19,6 +19,7 @@ class KnownException(BaseException):
                 if the error should break the flow of code
 
         """
+        super().__init__()
         # TODO only differnece between these two classes is the destination logger.
         # I can probably refactor these down considerably.
         valid_levels = ["debug", "info", "warning", "error", "critical"]
@@ -46,7 +47,7 @@ class KnownException(BaseException):
             logger.critical("Invalid logging level specified defaulting to CRITICAL")
             logger.critical(message)
         if should_raise:
-            raise super
+            raise self
 
 
 class UnknownException(BaseException):
@@ -94,7 +95,7 @@ class UnknownException(BaseException):
             logger.critical("Invalid logging level specified defaulting to CRITICAL")
 
         if should_raise:
-            raise super
+            raise self
 
 
 def exception_handler(should_raise=False):
