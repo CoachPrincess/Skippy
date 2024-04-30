@@ -5,3 +5,4 @@ Output
 .venv
 .vscode
 *.ipynb
+*.las
