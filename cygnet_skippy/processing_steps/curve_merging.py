@@ -5,6 +5,23 @@ import lasio
 from cygnet_skippy.utils.exceptions import KnownException
 from cygnet_skippy.utils.exceptions import exception_handler
 
+def merge_curve_family(las_df : pd.DataFrame, mergeable_list: List[str]) -> pd.Series:
+    '''
+    This function merges curves that are numerical extensions of the provided curve_parent.
+    eg. las_df.columns.to_list() = ['COL','COL:1','COL:2']
+    '''
+    result = pd.Series(dtype='float64')
+    
+    # the result of this loop is a single updated column with the curve_parent as the string
+    for i, _ in enumerate(mergeable_list):
+        if i == 0:
+            result = las_df[mergeable_list[i]].combine_first(las_df[mergeable_list[i+1]])
+
+        if i>0 and i < len(mergeable_list)-1:
+            result = result.combine_first(las_df[mergeable_list[i+1]])
+
+    return result
+
 @exception_handler()
 def correct_curves(las : lasio.LASFile, config : dict):
     # extract the dataframe and config
