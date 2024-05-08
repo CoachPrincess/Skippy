@@ -1,37 +1,42 @@
 import pandas as pd
+from typing import List
+import re
+import lasio
+from cygnet_skippy.utils.exceptions import KnownException
 from cygnet_skippy.utils.exceptions import exception_handler
 
 @exception_handler()
-def merge_curves(las_df : pd.DataFrame, curve_parent: str) -> pd.DataFrame:
-    '''
-    This function merges curves that are numerical extensions of the provided curve_parent.
-    eg. las_df.columns.to_list() = ['COL','COL:1','COL:2']
-    '''
-
-    # ensure consistent case
+def correct_curves(las : lasio.LASFile, config : dict):
+    # extract the dataframe and config
+    alias_config = config["meta_alias"]
+    # ensure consistent column case
+    las_df = las.df().copy(deep=True)
     las_df.columns = [x.upper() for x in las_df.columns]
-    curve_parent = curve_parent.upper()
+    cols = las_df.columns.to_list()
+        
+    # perform the modifications
+    final_columns = []
+    for parent_list in alias_config.values():
+        for parent in parent_list:
 
-    cols = las_df.head().columns.to_list()
+            curve_parent = parent.upper()
+            re_string = f'^{curve_parent}[:-_]?[0-9]+$'
+            p = re.compile(re_string)
 
-    # if a parent curve exits, we assume it is the result of expert merging
-    select_flag = curve_parent in [col for col in cols]
-    
-    # TODO ensure this is sorted into acceding order [COL1,COL2,COL3 etc]
-    delete_list = [c for c in cols if curve_parent in c and c != curve_parent]
+            # TODO make sure this list is in correct order
+            mergeable_list = [c for c in cols if p.match(c)!=None and c != curve_parent]
+            # if the parent exists select and drop all other cols
+            if curve_parent in cols:
+                selected_col = las_df[curve_parent]
+                final_columns.append(selected_col)
+            
+            # there are columns that are mergable
+            if curve_parent not in cols and len(mergeable_list) > 1:
+                merged_column = merge_curve_family(las_df, mergeable_list)
+                merged_column.rename(curve_parent,inplace=True)
+                final_columns.append(merged_column)
 
-    # merge behaviour 
-    if not select_flag:
-        # the result of this loop is a single updated column with the curve_parent as the string
-        for i, _ in enumerate(delete_list):
-            if i==0:
-                result = las_df[delete_list[i]].combine_first(las_df[delete_list[i+1]])
-
-            if i>0 and i < len(delete_list)-1:
-                result = result.combine_first(las_df[delete_list[i+1]])
-
-        las_df[curve_parent] = result
-    
-    # delete all matching columns with the exeption of the curve_parent
-    las_df.drop(delete_list, axis=1, inplace=True)
-    return las_df
+            else:
+                KnownException('Curve parent not present.')
+    result_df = pd.concat(final_columns,axis=1)       
+    return(result_df)
