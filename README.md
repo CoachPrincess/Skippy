@@ -21,9 +21,9 @@ Set the execution policy to the current user and the policy to remote signed.
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 ```
 
-Create the virtual environment at the location "./venv"
+Create the virtual environment at the location "./venv", note this code was written for 3.11. Thus we also expect your installed python version to be 3.11.
 ```
-python -m venv ./.venv
+py -3.11 -m venv ./.venv
 ```
 
 Activate the virtual environment by navigating to the activate file in the following location. 
