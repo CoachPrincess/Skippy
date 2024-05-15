@@ -17,11 +17,9 @@ def gen_file_name(las):
 
 
 def set_curve_mnemonic(las, config):
-    o_mneonic_dict = {}
     for curve_i in las.curves[:]:
         for alias, alias_list in config.items():
             if curve_i.mnemonic in alias_list:
-                o_mneonic_dict[alias] = curve_i.mnemonic
                 o_mneonic = curve_i.mnemonic
                 curve_i.mnemonic = alias
                 curve_i.original_mnemonic = o_mneonic 
