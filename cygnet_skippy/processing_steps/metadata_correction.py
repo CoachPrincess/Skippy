@@ -22,13 +22,15 @@ def set_curve_mnemonic(las, config):
         for alias, alias_list in config.items():
             if curve_i.mnemonic in alias_list:
                 o_mneonic_dict[alias] = curve_i.mnemonic
+                o_mneonic = curve_i.mnemonic
                 curve_i.mnemonic = alias
+                curve_i.original_mnemonic = o_mneonic 
             else:
                 # log an warning
                 # Columns not defined in config to be dropped
                 # FIXME what should this warning say?
                 pass
-    return las, o_mneonic_dict
+    return las
 
 
 def set_curve_units(las, config):
