@@ -22,7 +22,8 @@ def set_curve_mnemonic(las, config):
             if curve_i.mnemonic in alias_list:
                 o_mneonic = curve_i.mnemonic
                 curve_i.mnemonic = alias
-                curve_i.original_mnemonic = o_mneonic 
+                curve_i.mnemonic_temp = o_mneonic
+
             else:
                 # log an warning
                 # Columns not defined in config to be dropped
@@ -34,7 +35,7 @@ def set_curve_mnemonic(las, config):
 def set_curve_descriptions(las, config):
     for curve_i in las.curves[:]:
         if curve_i.mnemonic in list(config.keys()):
-            curve_i .descr = config[curve_i.mnemonic] + f' - Source File Mnemonic [{curve_i.original_mnemonic}]'
+            curve_i.descr = config[curve_i.mnemonic] + f' - Source File Mnemonic [{curve_i.mnemonic_temp}]'
         else:
             # log an warning
             # Columns not defined in config to be dropped
