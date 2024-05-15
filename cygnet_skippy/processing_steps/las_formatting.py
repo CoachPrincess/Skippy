@@ -4,7 +4,7 @@ from cygnet_skippy.utils.exceptions import exception_handler, KnownException
 
 
 @exception_handler()
-def safe_read_las(path, save = False):
+def safe_read_las(path:str, save = False):
 
     file = Path(path)
     success = False
@@ -25,5 +25,5 @@ def safe_read_las(path, save = False):
 
     if success:
         return las
-    else:
+    if not success:
         return None
