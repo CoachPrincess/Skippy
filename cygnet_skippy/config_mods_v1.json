@@ -11,6 +11,9 @@
             "MDEP",
             "M_DEPTH"
         ],
+        "BS": [
+            "BS"
+        ],
         "GR": [
             "EHGR",
             "EHGR_STGC",
@@ -1456,34 +1459,37 @@
             "feet"
         ]
     },
-    "units": {
-        "DEPTH": "m",
-        "CAL": "in",
-        "DENS": "g/c3",
-        "DCOR": "g/c3",
-        "DTC": "us/ft",
-        "DTS": "us/ft",
-        "GR": "gapi",
-        "NEUT": "v/v",
-        "RESD": "ohmm",
-        "RESM": "ohmm",
-        "RESS": "ohmm",
-        "SP": "mV",
-        "PE": "B/E",
-        "POTA": "%",
-        "THOR": "ppm",
-        "URAN": "ppm",
-        "SPOR": "v/v",
-        "DPOR": "v/v",
-        "TVD": "m",
-        "TVDSS": "m",
-        "YLOC": "m",
-        "XLOC": "m",
-        "NORTHING": "m",
-        "EASTING": "m",
-        "INC": "deg",
-        "AZI": "deg",
-        "BS": "in"
+    "units_config": {
+        "parent_curve_units": {
+            "DEPTH": "m",
+            "CAL": "in",
+            "DENS": "g/c3",
+            "DCOR": "g/c3",
+            "DTC": "us/ft",
+            "DTS": "us/ft",
+            "GR": "gapi",
+            "NEUT": "v/v",
+            "RESD": "ohmm",
+            "RESM": "ohmm",
+            "RESS": "ohmm",
+            "SP": "mV",
+            "PE": "B/E",
+            "POTA": "%",
+            "THOR": "ppm",
+            "URAN": "ppm",
+            "SPOR": "v/v",
+            "DPOR": "v/v",
+            "TVD": "m",
+            "TVDSS": "m",
+            "YLOC": "m",
+            "XLOC": "m",
+            "NORTHING": "m",
+            "EASTING": "m",
+            "INC": "deg",
+            "AZI": "deg",
+            "BS": "in"
+        },
+        "metric_distance": true
     },
     "descriptions": {
         "DEPTH": "Depth",
