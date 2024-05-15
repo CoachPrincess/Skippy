@@ -42,6 +42,7 @@ def correct_curves(las : lasio.LASFile, config : dict):
 
             # TODO make sure this list is in correct order
             mergeable_list = [c for c in cols if p.match(c)!=None and c != curve_parent]
+
             # if the parent exists select and drop all other cols
             if curve_parent in cols:
                 selected_col = las_df[curve_parent]
@@ -53,7 +54,19 @@ def correct_curves(las : lasio.LASFile, config : dict):
                 merged_column.rename(curve_parent,inplace=True)
                 final_columns.append(merged_column)
 
+            # if there are child columns but only one of them (ie no merge)
+            if curve_parent not in cols and len(mergeable_list) == 1:
+                selected_col = las_df[mergeable_list[0]]
+                final_columns.append(selected_col)
+
             else:
                 KnownException('Curve parent not present.')
-    result_df = pd.concat(final_columns,axis=1)       
-    return(result_df)
+                
+    result_df = pd.concat(final_columns,axis=1)  
+    
+    for curve in las.curves[:]:
+        las.delete_curve(curve.mnemonic)
+        
+    las.set_data_from_df(result_df)
+    
+    return(las)
