@@ -54,18 +54,16 @@ def correct_meta_data(las_obj: LASFile, config: dict, save: bool = False):
     output_file_path -- a bool if to save the output of this step, defaults to not
     """
     meta_alias_config = config["meta_alias"]
-    units_config = config["units"]
     descr_config = config["descriptions"]
 
-    las1, o_mnemonic_dict = set_curve_mnemonic(las_obj, meta_alias_config)
-    las2 = set_curve_units(las1, units_config)
-    las3 = set_curve_descriptions(las2, descr_config, o_mnemonic_dict)
+    las1 = set_curve_mnemonic(las_obj, meta_alias_config)
+    las2 = set_curve_descriptions(las1, descr_config)
 
     if save:
         output_file_path = Path(config["save_path"]) / gen_file_name(
             las_obj
         )  # should make the folder if not exists
-        las3.write(str(output_file_path), version=2.0)
-        return las3
+        las2.write(str(output_file_path), version=2.0)
+        return las2
     if not save:
-        return las3
+        return las2
