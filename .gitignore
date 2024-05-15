@@ -1,8 +1,11 @@
+# directories
 Data
 Output
-*.csv
-*.pyc
 .venv
 .vscode
+# file types
+*.csv
+*.pyc
 *.ipynb
 *.las
+*.log
