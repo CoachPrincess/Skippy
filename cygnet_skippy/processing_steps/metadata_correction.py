@@ -44,6 +44,28 @@ def set_curve_descriptions(las, config):
 
     return las
 
+def del_low_rank_curves(las, config):
+    
+    for child_mnemon in config.values():
+
+        # select the all curves in a family
+        curve_family = [c.mnemonic for c in las.curves[:] if c.mnemonic in child_mnemon]
+
+        # find the first one to appear in the configured list
+        selection = ''
+        for c in child_mnemon:
+            if c in curve_family:
+                selection = c
+                break
+
+        # isolate the other family members and delete them
+        # NOTE if no match is found then nothing is deleted
+        delete_curves = [cm for cm in curve_family if cm != selection]
+        for dc in delete_curves:
+            las.delete_curve(dc)
+        
+    return las
+
 def correct_meta_data(las_obj: LASFile, config: dict, save: bool = False):
     """Corrects meta data to facilitate later reprocessing.
 
