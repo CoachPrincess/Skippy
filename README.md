@@ -39,6 +39,14 @@ Now that you have the correct execution environment you can either
 
 ---
 
+## Captured Domain Knowledge
+
+Logging operators encode domain specific understanding of the tools and operations in the naming convetions of the meta-data and column titles. This section captures some of these knowledge:
+
+- Resistivity and conductivity are reciprocal properties. Whilst most of the data captured is in resistivity (measured in OHMM), conductivity (which is traditionally measured in Siemens), may have it's units noted as MMHO (ie the opposite of OHMM).
+
+---
+
 ## Acknowledgements
 This project was completed as part of ___ by the __JULIES TEAM NAME___ with implementation support from the Geoscience Data Integrations Team.
 
