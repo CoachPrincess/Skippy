@@ -40,7 +40,6 @@ def find_valid_logger(logger_id: str) -> logging.Logger:
     if len(check_result) == 0:
         # if none of the loggers exist
         fail_log_path = Path(rf"logs\{fail_name}.log")
-        fail_log_path.mkdir(parents=True, exist_ok=True)
         logger = setup_logger(fail_name, fail_log_path)
     else:
         # if they do exist get the first one
