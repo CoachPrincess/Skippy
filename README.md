@@ -54,3 +54,8 @@ This project was completed as part of ___ by the __JULIES TEAM NAME___ with impl
     - <_email_>
 - Tasman Gillfeather-Clark - Implementation Support
     - tasman.gillfeather-clark@dimirs.gov.wa.etc
+
+## Liscencing
+This project utilises [lasio](https://pypi.org/project/lasio/) for document parsing and [wellpathpy](https://pypi.org/project/wellpathpy/) to compute deviation path respectively. It does so without modification to the above packaging in any way. 
+
+The code developed and distributed found in this project is distributed under a CC-BY-4.0 liscence. 
