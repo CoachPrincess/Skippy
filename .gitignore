@@ -1,6 +1,8 @@
 # directories
 Data
 Output
+configs
+build
 .venv
 .vscode
 # file types
@@ -9,3 +11,4 @@ Output
 *.ipynb
 *.las
 *.log
+*.egg-info
