@@ -1,0 +1,39 @@
+{
+    "sqlalchemy": {
+        "sqlalchemy.url": "mssql+pyodbc://@SQLD\\DEV/WAPIMS_SUPPORT?driver=ODBC+Driver+17+for+SQL+Server",
+        "sqlalchemy.echo": "False"
+    },
+    "statement_configs": {
+        "selection": {
+            "DeviationSurveyPoint": [
+                "MD",
+                "TVD",
+                "Azimuth",
+                "Inclination",
+                "Latitude",
+                "Longitude"
+            ],
+            "DeviationSurvey": [
+                "BoreholeId"
+            ]
+        },
+        "joins": [
+            {
+                "DeviationSurvey": [
+                    [
+                        "DeviationSurvey",
+                        "Id"
+                    ],
+                    [
+                        "DeviationSurveyPoint",
+                        "DeviationSurveyId"
+                    ]
+                ]
+            }
+        ],
+        "aliases": {
+            "DeviationSurvey": "s",
+            "DeviationSurveyPoint": "p"
+        }
+    }
+}
