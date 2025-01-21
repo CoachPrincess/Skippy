@@ -1,6 +1,6 @@
 import lasio
 from pathlib import Path
-from cygnet_skippy.utils.exceptions import exception_handler, KnownException
+import geo_digital_tools as gdt
 from cygnet_skippy.processing_steps import Step
 
 
@@ -17,7 +17,7 @@ class SafeReadLas(Step):
                 self.data_out.append(las)
             except:
                 message = f"{self.name} - {d.name} - Failed to Read"
-                KnownException(message)
+                gdt.KnownException(message)
                 self.step_errors.append(message)
 
     def optional_save(self):
@@ -26,7 +26,7 @@ class SafeReadLas(Step):
 
         for d in self.data_out:
             try:
-                new_name = save_location / d.name
+                new_name = save_location / x
                 d.write(str(new_name), version=2.0)
             except Exception as e:
-                KnownException(f"{file.name} - Failed to Write {str(e)}")
+                gdt.KnownException(f"{x} - Failed to Write {str(e)}")
