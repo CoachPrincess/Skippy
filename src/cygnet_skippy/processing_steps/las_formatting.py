@@ -1,18 +1,18 @@
 import lasio
 from pathlib import Path
-from cygnet_skippy.utils.exceptions import exception_handler, KnownException
+import geo_digital_tools as gdt
 
 
-@exception_handler()
-def safe_read_las(path:str, save = False):
+@gdt.exception_handler()
+def safe_read_las(path: str, save=False):
 
     file = Path(path)
     success = False
     try:
-        las = lasio.read(Path(path), engine='normal') 
+        las = lasio.read(Path(path), engine="normal")
         success = True
     except:
-        KnownException(f'{file.name} - Failed to Read')
+        gdt.KnownException(f"{file.name} - Failed to Read")
 
     if save and success:
         try:
@@ -21,7 +21,7 @@ def safe_read_las(path:str, save = False):
             new_name = save_location / file.name
             las.write(str(new_name), version=2.0)
         except Exception as e:
-            KnownException(f'{file.name} - Failed to Write {str(e)}')
+            gdt.KnownException(f"{file.name} - Failed to Write {str(e)}")
 
     if success:
         return las
