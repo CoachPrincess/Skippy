@@ -12,9 +12,7 @@ except PackageNotFoundError:
     pass
 
 
-from cygnet_skippy.core import Cygnet
+from cygnet_skippy.core import Cygnet, CygnetDataSelection
 
 
-__all__ = [
-    "Cygnet",
-]
+__all__ = ["Cygnet", "CygnetDataSelection"]
