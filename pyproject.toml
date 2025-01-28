@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=64", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = 'skippy'
+dynamic = ["version"]
+description = "A package designed to harmonise wireline petrophysical logging data."
+authors = [
+  { name = "Geoscience Data Integrations Team - GSWA", email = "gdi.contact@demirs.wa.gov.au" },
+]
+
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = 'LICENSE' }
+
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache 2.0",
+  "Operating System :: OS Independent",
+]
+
+dependencies = [
+  'pandas==2.2.2',
+  'numpy==2.1.0',
+  'lasio==0.31',
+  'wellpathpy==0.5',
+  'scipy==1.14.0',
+]
+
+[project.optional-dependencies]
+tests = ['pytest==8.1.1', 'pytest-cov==5.0.0']
+dev = [
+  'artifacts-keyring',
+  'build==1.2.2',
+  'pytest==8.1.1',
+  'pytest-cov==5.0.0',
+  'twine',
+]
+
+internal = ['geo_digital_tools==0.1.2']
+
+[project.urls]
+Homepage = "https://github.com/Geological-Survey-of-Western-Australia"
+Issues = "https://github.com/Geological-Survey-of-Western-Australia/issues"
+
+[tool.setuptools_scm]
