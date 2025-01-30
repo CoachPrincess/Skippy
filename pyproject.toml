@@ -21,6 +21,7 @@ classifiers = [
 ]
 
 dependencies = [
+  "tqdm==4.67.1",
   'pandas==2.2.2',
   'numpy==2.1.0',
   'lasio==0.31',
