@@ -4,63 +4,58 @@ from lasio import LASFile
 import geo_digital_tools as gdt
 from geo_digital_tools.cygnet import Step
 
+
 class MetaDataCorrection(Step):
-    
-    def canhandle(self, input):
+
+    def canhandle(self, input: Path, globals: dict) -> bool:
         """
         This determines if the provided input is for meta-data correction is valid.
 
         Presently the input arguement is expanded into 3 variables.
         """
-        arg_type_0 = False
-        arg_type_1 = False
-        arg_type_2 = False
-        detected = [False]
+        check = [True]
+        # check globals
+        required_global_keys = ["expert_config"]
+        required_global_types = [dict]
 
-        if isinstance(input, tuple) and len(input)==3:
-            arg_type_0 = isinstance(input[0],LASFile)
-            arg_type_1 = isinstance(input[1], dict)
-            arg_type_2 = isinstance(input[2],bool)
+        for k, t in zip(required_global_keys, required_global_types):
+            if k in globals.keys():
+                if not isinstance(globals[k], t):
+                    gdt.KnownException(f"Global : {k} was wrong type {t}.")
+                    check.append(False)
+            else:
+                gdt.KnownException(f"Global : {k} missing.")
+                check.append(False)
 
-        elif all([arg_type_0,arg_type_1,arg_type_2]):
-            config_keys = list(arg_type_2.keys())
-            required_keys = ["meta_alias", "descriptions","save_path"]
-            detected = [True if k in config_keys else False for k in required_keys]
+        if not isinstance(input, LASFile):
+            check.append(False)
+            gdt.KnownException(f"Input : {input} was wrong type {t}.")
 
-        elif all(detected):
+        if all(check):
+            self.input = input
+            self.globals = globals
             return True
-        
         else:
-            gdt.KnownException(f'Invalid Input recieved in Step: {self.name} with {input} input skipped.')
             return False
-    
+
     def run(self):
-            """Corrects meta data to facilitate later reprocessing.
+        """Corrects meta data to facilitate later reprocessing.
 
-            Keyword arguments:
-            las_obj -- a las file object
-            config -- a dict of the column names and aliases
-            save -- a bool if to save the output of this step, defaults to not
-            """
-            las_obj = self.input[0]
-            config = self.input[1]
-            save = self.input[2]
+        Keyword arguments:
+        las_obj -- a las file object
+        config -- a dict of the column names and aliases
+        save -- a bool if to save the output of this step, defaults to not
+        """
+        config = self.globals["expert_config"]
 
-            meta_alias_config = config["meta_alias"]
-            descr_config = config["descriptions"]
+        meta_alias_config = config["meta_alias"]
+        descr_config = config["descriptions"]
 
-            las1 = del_low_rank_curves(las_obj, meta_alias_config)
-            las2 = set_curve_mnemonic(las1, meta_alias_config)
-            las3 = set_curve_descriptions(las2, descr_config)
+        las1 = del_low_rank_curves(self.input, meta_alias_config)
+        las2 = set_curve_mnemonic(las1, meta_alias_config)
+        las3 = set_curve_descriptions(las2, descr_config)
 
-            if save:
-                output_file_path = Path(config["save_path"]) / gen_file_name(
-                    las_obj
-                )  # should make the folder if not exists
-                las3.write(str(output_file_path), version=2.0)
-                return las3
-            if not save:
-                return las3
+        return las3
 
     def save_method(self):
         """Save the output."""
@@ -101,6 +96,7 @@ def set_curve_mnemonic(las, config):
                 # log an warning
                 # Columns not defined in config to be dropped
                 # FIXME what should this warning say?
+                curve_i.mnemonic_temp = None
                 pass
     return las
 
