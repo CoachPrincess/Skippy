@@ -1,11 +1,10 @@
 import pandas as pd
-from typing import List
 import re
 import lasio
 import geo_digital_tools as gdt
 
 
-def merge_curve_family(las_df: pd.DataFrame, mergeable_list: List[str]) -> pd.Series:
+def merge_curve_family(las_df: pd.DataFrame, mergeable_list: list[str]) -> pd.Series:
     """
     This function merges curves that are numerical extensions of the provided curve_parent.
     eg. las_df.columns.to_list() = ['COL','COL:1','COL:2']
