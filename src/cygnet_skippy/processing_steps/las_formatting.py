@@ -21,7 +21,16 @@ class SafeReadLas(Step):
         check = [True]
 
         # check globals
-        # no globals are needed for this step
+        required_global_keys = ["expert_config"]
+        required_global_types = [dict]
+        for k, t in zip(required_global_keys, required_global_types):
+            if k in globals.keys():
+                if not isinstance(globals[k], t):
+                    gdt.KnownException(f"Global : {k} was wrong type {t}.")
+                    check.append(False)
+            else:
+                gdt.KnownException(f"Global : {k} missing.")
+                check.append(False)
 
         # check inputs
         if not isinstance(input, Path):
@@ -48,3 +57,15 @@ class SafeReadLas(Step):
         except Exception as e:
             gdt.KnownException(f"Encountered Error{e} when Reading file {input}.")
         return las
+
+    def save_method(self):
+        """Save the output."""
+        try:
+            save_location = self.globals["expert_config"]["save_location"] / Path(
+                self.name
+            )
+            save_location.mkdir(parents=True, exist_ok=True)
+            new_name = save_location / self.input.name
+            self.output.write(str(new_name), version=2.0)
+        except Exception as e:
+            gdt.KnownException(f"{self.input.name} - Failed to Write {str(e)}")
