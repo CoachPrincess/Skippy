@@ -11,7 +11,8 @@ except PackageNotFoundError:
     # package is not installed
     pass
 
-
+from cygnet_skippy.processing_steps.las_formatting import SafeReadLas
 from cygnet_skippy.processing_steps.metadata_correction import MetaDataCorrection
 
-__all__ = ["MetaDataCorrection"]
+
+__all__ = ["SafeReadLas", "MetaDataCorrection"]
