@@ -17,6 +17,7 @@ from pathlib import Path
 
 import cygnet_skippy as skippy
 import geo_digital_tools as gdt
+from geo_digital_tools import cygnet
 
 
 def load_wapims_data():
@@ -45,6 +46,21 @@ def load_wapims_data():
 
 if __name__ == "__main__":
     # load data from wapims
-    wapims_metadata_df, wapims_survey_df = load_wapims_data()
+    config_path = Path(r"configs\skippy_expert_config.json")
+    data_path = Path(r"C:\workplace\data\skippy_data\las_files\1")
 
-    print("Proceessing Success")
+    # setup out inputs
+    expert_config = json.load(open(config_path))
+    data_files = list(data_path.rglob("*.[tT][xX][tT]"))
+    wapims_metadata_df, wapims_survey_df = load_wapims_data()
+                  
+    # define our steps
+    step_0 = skippy.MetaDataCorrection('Step_0 : File Validation')
+    step_1 = skippy.MetaDataCorrection('Step_1 : MetaData Correction')
+
+    # define our process and porvide globals
+    for file in data_files:
+        my_run = cygnet.Process('Skippy', input = file, metadata_df = wapims_metadata_df, survey_df = wapims_survey_df, expert_config = expert_config)
+        my_run.addstep(step=step_0)
+        my_run.addstep(step=step_1)
+        my_run.run()
