@@ -65,7 +65,7 @@ class SafeReadLas(Step):
                 self.name
             )
             save_location.mkdir(parents=True, exist_ok=True)
-            new_name = save_location / self.input.name
+            new_name = save_location / self.globals["input"].name
             self.output.write(str(new_name), version=2.0)
         except Exception as e:
             gdt.KnownException(f"{self.input.name} - Failed to Write {str(e)}")

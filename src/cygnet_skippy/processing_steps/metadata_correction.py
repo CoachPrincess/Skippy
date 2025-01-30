@@ -62,6 +62,18 @@ class MetaDataCorrection(Step):
             if not save:
                 return las3
 
+    def save_method(self):
+        """Save the output."""
+        try:
+            save_location = self.globals["expert_config"]["save_location"] / Path(
+                self.name
+            )
+            save_location.mkdir(parents=True, exist_ok=True)
+            new_name = save_location / self.globals["input"].name
+            self.output.write(str(new_name), version=2.0)
+        except Exception as e:
+            gdt.KnownException(f"{self.input.name} - Failed to Write {str(e)}")
+
 
 def gen_file_name(las):
     # FIXME when these fields are empty what do we do?
