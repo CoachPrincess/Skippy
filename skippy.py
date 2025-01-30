@@ -14,6 +14,7 @@ To locally exported las files.
 
 import json
 from pathlib import Path
+from tqdm import tqdm
 
 import cygnet_skippy as skippy
 import geo_digital_tools as gdt
@@ -24,23 +25,15 @@ def load_wapims_data():
     wapims_engine, wapims_metadata = gdt.connect(
         Path("configs\gdt_wapims_metadata.json")
     )
-    meta_cd, meta_jl, meta_a = gdt.load_statement_config(
-        Path("configs\gdt_wapims_metadata.json")
+    wapims_meta_stm = gdt.load_statement(
+        Path("configs\gdt_wapims_metadata.json"), wapims_engine, wapims_metadata
+    )
+    wapims_survey_stm = gdt.load_statement(
+        Path("configs\gdt_wapims_survey.json"), wapims_engine, wapims_metadata
     )
 
-    gdt_wapims_meta = gdt.statement_builder(
-        wapims_engine, wapims_metadata, meta_cd, meta_jl, meta_a
-    )
-
-    survey_cd, survey_jl, survey_a = gdt.load_statement_config(
-        Path("configs\gdt_wapims_survey.json")
-    )
-    gdt_wapims_survey = gdt.statement_builder(
-        wapims_engine, wapims_metadata, survey_cd, survey_jl, survey_a
-    )
-
-    wapims_metadata_df = gdt.select(wapims_engine, gdt_wapims_meta)
-    wapims_survey_df = gdt.select(wapims_engine, gdt_wapims_survey)
+    wapims_metadata_df = gdt.select(wapims_engine, wapims_meta_stm)
+    wapims_survey_df = gdt.select(wapims_engine, wapims_survey_stm)
     return wapims_metadata_df, wapims_survey_df
 
 
@@ -51,16 +44,21 @@ if __name__ == "__main__":
 
     # setup out inputs
     expert_config = json.load(open(config_path))
-    data_files = list(data_path.rglob("*.[tT][xX][tT]"))
-    wapims_metadata_df, wapims_survey_df = load_wapims_data()
-                  
+    data_files = list(data_path.rglob("*.las"))[:10]
+    # wapims_metadata_df, wapims_survey_df = load_wapims_data()
+
     # define our steps
-    step_0 = skippy.MetaDataCorrection('Step_0 : File Validation')
-    step_1 = skippy.MetaDataCorrection('Step_1 : MetaData Correction')
+    step_0 = skippy.SafeReadLas("Step_0_File_Validation", save=True)
+    step_1 = skippy.MetaDataCorrection("Step_1_MetaDataValidation", save=True)
 
     # define our process and porvide globals
-    for file in data_files:
-        my_run = cygnet.Process('Skippy', input = file, metadata_df = wapims_metadata_df, survey_df = wapims_survey_df, expert_config = expert_config)
+    for file in tqdm(data_files):
+        my_run = cygnet.Process(
+            "Skippy",
+            input=file,
+            expert_config=expert_config,
+        )
         my_run.addstep(step=step_0)
         my_run.addstep(step=step_1)
-        my_run.run()
+        result = my_run.run()
+        print(result)
