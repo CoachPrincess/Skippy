@@ -12,7 +12,6 @@ except PackageNotFoundError:
     pass
 
 
-from cygnet_skippy.core import Cygnet, CygnetDataSelection
+from cygnet_skippy.processing_steps.metadata_correction import MetaDataCorrection
 
-
-__all__ = ["Cygnet", "CygnetDataSelection"]
+__all__ = ["MetaDataCorrection"]
