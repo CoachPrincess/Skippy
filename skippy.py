@@ -50,15 +50,17 @@ if __name__ == "__main__":
     # define our steps
     step_0 = skippy.SafeReadLas("Step_0_File_Validation", save=True)
     step_1 = skippy.MetaDataCorrection("Step_1_MetaDataValidation", save=True)
+    step_2 = skippy.MergeCurves("Step_2_CurveMerging", save=True)
 
     # define our process and porvide globals
     for file in tqdm(data_files):
         my_run = cygnet.Process(
             "Skippy",
-            input=file,
+            input_=file,
             expert_config=expert_config,
         )
         my_run.addstep(step=step_0)
         my_run.addstep(step=step_1)
+        my_run.addstep(step=step_2)
         result = my_run.run()
         print(result)
