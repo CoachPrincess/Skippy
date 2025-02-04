@@ -1,8 +1,10 @@
 from pathlib import Path
-import lasio
 
 import geo_digital_tools as gdt
+import lasio
 from geo_digital_tools.cygnet import Step
+
+from cygnet_skippy.processing_steps.common import save
 
 
 class MetaDataCorrection(Step):
@@ -51,12 +53,7 @@ class MetaDataCorrection(Step):
     def save_method(self):
         """Save the output."""
         try:
-            save_location = (
-                Path(self.global_cfg["expert_config"]["save_location"]) / self.name
-            )
-            save_location.mkdir(parents=True, exist_ok=True)
-            new_name = save_location / self.global_cfg["input_"].name
-            self.output.write(str(new_name), version=2.0)
+            save(self.output, self.name, self.global_cfg)
         except Exception as exc:
             gdt.KnownException(
                 f"{self.global_cfg['input_'].name} - Failed to Write {str(exc)}"

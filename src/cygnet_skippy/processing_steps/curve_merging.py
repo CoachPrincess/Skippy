@@ -6,6 +6,8 @@ import lasio
 import pandas as pd
 from geo_digital_tools.cygnet import Step
 
+from cygnet_skippy.processing_steps.common import save
+
 
 def merge_curve_family(las_df: pd.DataFrame, mergeable_list: list[str]) -> pd.Series:
     """Merge curves that are related (indicated by a numeric suffix) in las_df.
@@ -126,13 +128,9 @@ class MergeCurves(Step):
 
     def save_method(self):
         """Save the output."""
-        self.output: lasio.LASFile
         try:
-            save_location = (
-                Path(self.global_cfg["expert_config"]["save_location"]) / self.name
-            )
-            save_location.mkdir(parents=True, exist_ok=True)
-            new_name = save_location / self.global_cfg["input_"].name
-            self.output.write(str(new_name), version=2.0)
+            save(self.output, self.name, self.global_cfg)
         except Exception as exc:
-            gdt.KnownException(f"{self.input_.name} - Failed to Write {str(exc)}")
+            gdt.KnownException(
+                f"{self.global_cfg['input_'].name} - Failed to Write {str(exc)}"
+            )

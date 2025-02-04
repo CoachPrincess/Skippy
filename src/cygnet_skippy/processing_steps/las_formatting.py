@@ -6,6 +6,8 @@ import geo_digital_tools as gdt
 import lasio
 from geo_digital_tools.cygnet import Step
 
+from cygnet_skippy.processing_steps.common import save
+
 
 class SafeReadLas(Step):
     """Read LAS files while handling file errors."""
@@ -61,18 +63,14 @@ class SafeReadLas(Step):
             las = lasio.read(self.input, engine="normal")
             return las
         except Exception as exc:
-            gdt.KnownException(f"Exception when reading file {self.input}, {exc}")
+            gdt.KnownException(f"Exception when reading file {self.input_}, {exc}")
             return None
 
     def save_method(self):
         """Save the output."""
-        self.output: lasio.LASFile
         try:
-            save_location = (
-                Path(self.global_cfg["expert_config"]["save_location"]) / self.name
-            )
-            save_location.mkdir(parents=True, exist_ok=True)
-            new_name = save_location / self.global_cfg["input"].name
-            self.output.write(str(new_name), version=2.0)
+            save(self.output, self.name, self.global_cfg)
         except Exception as exc:
-            gdt.KnownException(f"{self.input.name} - Failed to Write {type(exc)}")
+            gdt.KnownException(
+                f"{self.global_cfg['input_'].name} - Failed to Write {str(exc)}"
+            )
