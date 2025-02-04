@@ -9,29 +9,31 @@ from geo_digital_tools.cygnet import Step
 from cygnet_skippy.processing_steps.common import save
 
 
-def merge_curve_family(las_df: pd.DataFrame, mergeable_list: list[str]) -> pd.Series:
-    """Merge curves that are related (indicated by a numeric suffix) in las_df.
+def merge_curve_indices(las_df: pd.DataFrame, indexed_curves: list[str]) -> pd.Series:
+    """Merge curve indices in las_df.
 
-    This function is called when there are columns (curves) that are mergeable.
+    This function is called when there are columns (curves) that share a curve name,
+    but have different indices (indicated by a numeric suffix) .
 
     Args:
-        las_df: LAS file dataframe containing related curves with numeric suffixes
-        mergeable_list: List of Column names, i.e. LAS curves, that are related
+        las_df: LAS file dataframe containing related curves with indices.
+        indexed_curves: List of Column names, i.e. curves, that are related
 
     Returns:
-        Series object, with missing values the base curve ("COL") inputed from child curves (e.g. "COL:1").
+        Series object, with missing values the base curve ("COL") inputed from
+        related curves (e.g. "COL:01").
 
     Hint:
-        mergeable_list could be from las_df.columns.to_list() = ['COL','COL:1','COL:2']
+        indexed_curves could be from las_df.columns.to_list() = ['COL','COL:1','COL:2']
     """
     merged_column = pd.Series(dtype="float64")
 
     # the result of this loop is a single updated column with the curve_parent as the string
-    for i, curve in enumerate(mergeable_list):
+    for i, curve in enumerate(indexed_curves):
         if i == 0:
-            merged_column = las_df[curve].combine_first(las_df[mergeable_list[i + 1]])
-        if i > 0 and i < len(mergeable_list) - 1:
-            merged_column = merged_column.combine_first(las_df[mergeable_list[i + 1]])
+            merged_column = las_df[curve].combine_first(las_df[indexed_curves[i + 1]])
+        if i > 0 and i < len(indexed_curves) - 1:
+            merged_column = merged_column.combine_first(las_df[indexed_curves[i + 1]])
 
     return merged_column
 
@@ -44,7 +46,7 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     but available in lower ranked curves, it is copied into the returned curves.
 
     Args:
-        las: LASfile
+        las: Input LASfile
         config: Configuration for correction process. Must contain meta_alias field.
 
     Returns:
@@ -59,32 +61,32 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     cols = las_df.columns.tolist()
     las_df.columns = [name.upper() for name in cols]
 
-     final_columns: list[pd.Series] = []
-    for parent in alias_config.keys():
-        curve_parent = parent.upper()
-        re_string = f"^{curve_parent}[:-_]?[0-9]+$"
+    final_columns: list[pd.Series] = []
+    for preferred_alias in alias_config.keys():
+        preferred_alias = preferred_alias.upper()
+        re_string = f"^{preferred_alias}[:-_]?[0-9]+$"
         p = re.compile(re_string)
 
         # TODO make sure this list is in correct order
-        mergeable_list: list[str] = [
-            c for c in cols if c != curve_parent and p.match(c) is not None
+        indexed_curves: list[str] = [
+            c for c in cols if c != preferred_alias and p.match(c) is not None
         ]
 
-        if curve_parent in cols:
+        if preferred_alias in cols:
             # The preferred curve already exists, drop any redundant mergeable columns.
             # e.g. cols == ["DEPTH", ...]  # [DEPTH:01, etc], will be dropped
-            selected_col = las_df[curve_parent]
+            selected_col = las_df[preferred_alias]
             final_columns.append(selected_col)
-        elif curve_parent not in cols and len(mergeable_list) > 1:
-            # Need to merge the curves with different suffixes.
+        elif preferred_alias not in cols and len(indexed_curves) > 1:
+            # Need to merge the curves with different indices.
             # e.g. cols == ["DEPTH:01", "DEPTH-2", ...]  # will merge "DEPTH" cols
-            merged_column = merge_curve_family(las_df, mergeable_list)
-            merged_column.rename(curve_parent, inplace=True)
+            merged_column = merge_curve_indices(las_df, indexed_curves)
+            merged_column.rename(preferred_alias, inplace=True)
             final_columns.append(merged_column)
-        elif curve_parent not in cols and len(mergeable_list) == 1:
-            # The preferred alias is not present, but a suffixed version is.
+        elif preferred_alias not in cols and len(indexed_curves) == 1:
+            # The preferred alias is not present, but an indice is.
             # e.g. cols == ["DEPTH:01", ...]  # Use the only available "DEPTH" col
-            selected_col = las_df[mergeable_list[0]]
+            selected_col = las_df[indexed_curves[0]]
             final_columns.append(selected_col)
         else:
             break  # It's a curve alias that is irrelevant here.
