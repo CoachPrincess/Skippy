@@ -1,15 +1,13 @@
 from pathlib import Path
-from lasio import LASFile
+import lasio
 
 import geo_digital_tools as gdt
 from geo_digital_tools.cygnet import Step
 
 
 class MetaDataCorrection(Step):
-
-    def canhandle(self, input: Path, globals: dict) -> bool:
-        """
-        This determines if the provided input is for meta-data correction is valid.
+    def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:
+        """This determines if the provided input is for meta-data correction is valid.
 
         Presently the input arguement is expanded into 3 variables.
         """
@@ -19,39 +17,32 @@ class MetaDataCorrection(Step):
         required_global_types = [dict]
 
         for k, t in zip(required_global_keys, required_global_types):
-            if k in globals.keys():
-                if not isinstance(globals[k], t):
+            if k in global_cfg.keys():
+                if not isinstance(global_cfg[k], t):
                     gdt.KnownException(f"Global : {k} was wrong type {t}.")
                     check.append(False)
             else:
                 gdt.KnownException(f"Global : {k} missing.")
                 check.append(False)
 
-        if not isinstance(input, LASFile):
+        if not isinstance(input_, lasio.LASFile):
             check.append(False)
-            gdt.KnownException(f"Input : {input} was wrong type {t}.")
+            gdt.KnownException(f"Input : {input_} was wrong type {t}.")
 
         if all(check):
-            self.input = input
-            self.globals = globals
+            self.input_ = input_
+            self.global_cfg = global_cfg
             return True
         else:
             return False
 
     def run(self):
-        """Corrects meta data to facilitate later reprocessing.
-
-        Keyword arguments:
-        las_obj -- a las file object
-        config -- a dict of the column names and aliases
-        save -- a bool if to save the output of this step, defaults to not
-        """
-        config = self.globals["expert_config"]
-
+        """Corrects meta data to facilitate later reprocessing."""
+        config = self.global_cfg["expert_config"]
         meta_alias_config = config["meta_alias"]
         descr_config = config["descriptions"]
 
-        las1 = del_low_rank_curves(self.input, meta_alias_config)
+        las1 = del_low_rank_curves(self.input_, meta_alias_config)
         las2 = set_curve_mnemonic(las1, meta_alias_config)
         las3 = set_curve_descriptions(las2, descr_config)
 
@@ -60,17 +51,20 @@ class MetaDataCorrection(Step):
     def save_method(self):
         """Save the output."""
         try:
-            save_location = self.globals["expert_config"]["save_location"] / Path(
-                self.name
+            save_location = (
+                Path(self.global_cfg["expert_config"]["save_location"]) / self.name
             )
             save_location.mkdir(parents=True, exist_ok=True)
-            new_name = save_location / self.globals["input"].name
+            new_name = save_location / self.global_cfg["input_"].name
             self.output.write(str(new_name), version=2.0)
-        except Exception as e:
-            gdt.KnownException(f"{self.input.name} - Failed to Write {str(e)}")
+        except Exception as exc:
+            gdt.KnownException(
+                f"{self.global_cfg['input_'].name} - Failed to Write {str(exc)}"
+            )
 
 
-def gen_file_name(las):
+def gen_file_name(las: lasio.LASFile):
+    """Calculate a valid filename from the Well name of the las file."""
     # FIXME when these fields are empty what do we do?
     well_name = str(las.well.WELL.value).strip()
     valid_well = "".join(
@@ -84,56 +78,61 @@ def gen_file_name(las):
     return file_name
 
 
-def set_curve_mnemonic(las, config):
-    for curve_i in las.curves[:]:
-        for alias, alias_list in config.items():
-            if curve_i.mnemonic in alias_list:
-                o_mneonic = curve_i.mnemonic
-                curve_i.mnemonic = alias
-                curve_i.mnemonic_temp = o_mneonic
+def set_curve_mnemonic(las: lasio.LASFile, config: dict) -> lasio.LASFile:
+    """Overwrite the mnemonic in las file with a preferred alias.
 
+    The source mnemonic is preserved in the description, using set_curve_description().
+    """
+    for curve in las.curves[:]:
+        for preferred_alias, alias_group in config.items():
+            if curve.mnemonic in alias_group:
+                original_mneonic = curve.mnemonic
+                curve.mnemonic = preferred_alias
+                curve.mnemonic_temp = original_mneonic
             else:
-                # log an warning
-                # Columns not defined in config to be dropped
-                # FIXME what should this warning say?
-                curve_i.mnemonic_temp = None
-                pass
+                gdt.KnownException(
+                    f"[{curve.mnemonic}] does not appear in config."
+                    " In a future release, it will be deleted."
+                )
+                # TODO las.delete_curve(curve.mnemonic)
+                curve.mnemonic_temp = None
     return las
 
 
-def set_curve_descriptions(las, config):
-    for curve_i in las.curves[:]:
-        if curve_i.mnemonic in list(config.keys()):
-            curve_i.descr = (
-                config[curve_i.mnemonic]
-                + f" - Source File Mnemonic [{curve_i.mnemonic_temp}]"
-            )
-        else:
-            # log an warning
-            # Columns not defined in config to be dropped
-            # FIXME what should this warning say?
-            pass
+def set_curve_descriptions(las: lasio.LASFile, config: dict) -> lasio.LASFile:
+    """Set the description for each curve in las to note the source file mnemonic.
 
+    This funciton assumes that set_curve_mnemonic() has been run first.
+    curve_mnemonic() checks that the curve mnemonic has been configured.
+    """
+    for curve in las.curves[:]:
+        curve.descr = (
+            config[curve.mnemonic] + f" - Source File Mnemonic [{curve.mnemonic_temp}]"
+        )
     return las
 
 
-def del_low_rank_curves(las, config):
+def del_low_rank_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
+    """Delete lower ranked redundant curves, based on expert config.
 
-    for child_mnemon in config.values():
+    The expert config contains a preferential ranking of curves.
+    This function iteratively searches a las file for the presence of a group of curves,
+    and deletes all but the top ranked curve.
+    """
+    for alias_group in config.values():
+        # All curves in file, that are in the same configured group of aliases
+        curve_group = (c.mnemonic for c in las.curves[:] if c.mnemonic in alias_group)
 
-        # select the all curves in a family
-        curve_family = [c.mnemonic for c in las.curves[:] if c.mnemonic in child_mnemon]
-
-        # find the first one to appear in the configured list
-        selection = ""
-        for c in child_mnemon:
-            if c in curve_family:
-                selection = c
+        # Select the top ranked alias from config
+        top_alias = ""
+        for alias in alias_group:
+            if alias in curve_group:
+                top_alias = alias
                 break
 
-        # isolate the other family members and delete them
+        # Delete all other curves from the file that are in that alias group
         # NOTE if no match is found then nothing is deleted
-        delete_curves = [cm for cm in curve_family if cm != selection]
+        delete_curves = (alias for alias in curve_group if alias != top_alias)
         for dc in delete_curves:
             las.delete_curve(dc)
 
