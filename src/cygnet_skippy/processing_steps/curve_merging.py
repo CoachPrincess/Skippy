@@ -12,7 +12,7 @@ from cygnet_skippy.processing_steps.common import save
 def merge_curve_family(las_df: pd.DataFrame, mergeable_list: list[str]) -> pd.Series:
     """Merge curves that are related (indicated by a numeric suffix) in las_df.
 
-    This function is called when there are columns (curves) that are mergable.
+    This function is called when there are columns (curves) that are mergeable.
 
     Args:
         las_df: LAS file dataframe containing related curves with numeric suffixes
@@ -22,7 +22,7 @@ def merge_curve_family(las_df: pd.DataFrame, mergeable_list: list[str]) -> pd.Se
         Series object, with missing values the base curve ("COL") inputed from child curves (e.g. "COL:1").
 
     Hint:
-        mergable_list could be from las_df.columns.to_list() = ['COL','COL:1','COL:2']
+        mergeable_list could be from las_df.columns.to_list() = ['COL','COL:1','COL:2']
     """
     merged_column = pd.Series(dtype="float64")
 
@@ -37,7 +37,7 @@ def merge_curve_family(las_df: pd.DataFrame, mergeable_list: list[str]) -> pd.Se
 
 
 def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
-    """Delete all curves in LAS File, preserving only those that should be kept.
+    """Delete redundant curves in LAS File, but preserve the best available curve data at each depth.
 
     Curves that should be kept are those that contain the highest quality information,
     as defined by the config. If information is missing in the higher quality curve
@@ -120,11 +120,13 @@ class MergeCurves(Step):
             gdt.KnownException(f"{type(self).__name__} failed check [{check}].")
             return False
 
-    def run(self):
+    def run(self) -> lasio.LASFile | None:
         """Merge curves to preserve only the highest quality available."""
-        output_las = correct_curves(self.input_, self.global_cfg["expert_config"])
-
-        return output_las
+        try:
+            return correct_curves(self.input_, self.global_cfg["expert_config"])
+        except Exception as exc:
+            gdt.KnownException(f"Error in {type(self).__name__}: {exc}")
+            return None
 
     def save_method(self):
         """Save the output."""

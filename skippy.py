@@ -56,6 +56,7 @@ if __name__ == "__main__":
             input_=file,
             expert_config=expert_config,
         )
+        gdt.KnownException(f"Processing '{file.name}'")
         skippy_process.addstep(step=step_0)
         skippy_process.addstep(step=step_1)
         skippy_process.addstep(step=step_2)
