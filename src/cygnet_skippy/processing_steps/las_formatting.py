@@ -12,15 +12,15 @@ from cygnet_skippy.processing_steps.common import save
 class SafeReadLas(Step):
     """Read LAS files while handling file errors."""
 
-    def canhandle(self, input_data: Path, global_cfg: dict) -> bool:
+    def canhandle(self, input_: Path, global_cfg: dict) -> bool:
         """Input to this step must be a Path. Requires no global_cfg.
 
         Args:
-            input_data : This is a path object that is read in using lasio.
+            input_ : This is a path object that is read in using lasio.
             global_cfg : This is a dictionary inherited from the parent class and is unused.
 
         Returns:
-            result : bool indicating if the input can be handled by this step.
+            bool indicating if the input can be handled by this step.
         """
         # we only append false in the event a condition is met that means we can't run the step
         check = [True]
@@ -38,20 +38,18 @@ class SafeReadLas(Step):
                 check.append(False)
 
         # check inputs
-        if not isinstance(input_data, Path):
-            gdt.KnownException(
-                f"Input : {input_data} was wrong type {type(input_data)}."
-            )
+        if not isinstance(input_, Path):
+            gdt.KnownException(f"Input : {input_} was wrong type [{type(input_)}].")
             check.append(False)
-        if "station" in str(input_data.name).lower():
+        if "station" in str(input_.name).lower():
             gdt.KnownException("Station files not supported.")
             check.append(False)
-        if input_data.suffix.lower() != ".las":
+        if input_.suffix.lower() != ".las":
             gdt.KnownException("Input filepath is not a .las file.")
             check.append(False)
 
         if all(check):
-            self.input = input_data
+            self.input_ = input_
             self.global_cfg = global_cfg
             return True
         else:
@@ -60,7 +58,7 @@ class SafeReadLas(Step):
     def run(self) -> lasio.LASFile | None:
         """Read a LAS file and log any errors."""
         try:
-            las = lasio.read(self.input, engine="normal")
+            las = lasio.read(self.input_, engine="normal")
             return las
         except Exception as exc:
             gdt.KnownException(f"Exception when reading file {self.input_}, {exc}")

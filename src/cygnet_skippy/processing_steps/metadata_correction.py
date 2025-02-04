@@ -8,6 +8,8 @@ from cygnet_skippy.processing_steps.common import save
 
 
 class MetaDataCorrection(Step):
+    """Delete redundant curves and rename curves to configured preferred name."""
+
     def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:
         """This determines if the provided input is for meta-data correction is valid.
 
@@ -60,7 +62,7 @@ class MetaDataCorrection(Step):
             )
 
 
-def gen_file_name(las: lasio.LASFile):
+def gen_file_name(las: lasio.LASFile) -> str:
     """Calculate a valid filename from the Well name of the las file."""
     # FIXME when these fields are empty what do we do?
     well_name = str(las.well.WELL.value).strip()
