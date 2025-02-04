@@ -54,44 +54,43 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     alias_config: dict = config["meta_alias"]
     # ensure consistent column case
     las_df = las.df().copy(deep=True)
+    index_name = las_df.index.name  # Index name should be "DEPTH" by now.
     las_df.reset_index(inplace=True)  # Convert first curve from index to column
     cols = las_df.columns.tolist()
     las_df.columns = [name.upper() for name in cols]
 
-    # perform the modifications
-    final_columns: list[pd.Series] = []
-    for parent_list in alias_config.values():
-        for parent in parent_list:
-            curve_parent = parent.upper()
-            re_string = f"^{curve_parent}[:-_]?[0-9]+$"
-            p = re.compile(re_string)
+     final_columns: list[pd.Series] = []
+    for parent in alias_config.keys():
+        curve_parent = parent.upper()
+        re_string = f"^{curve_parent}[:-_]?[0-9]+$"
+        p = re.compile(re_string)
 
-            # TODO make sure this list is in correct order
-            mergeable_list = [
-                c for c in cols if c != curve_parent and p.match(c) is not None
-            ]
+        # TODO make sure this list is in correct order
+        mergeable_list: list[str] = [
+            c for c in cols if c != curve_parent and p.match(c) is not None
+        ]
 
-            # if the parent exists select and drop all other cols
-            if curve_parent in cols:
-                selected_col = las_df[curve_parent]
-                final_columns.append(selected_col)
-
-            # there are columns that are mergable
-            if curve_parent not in cols and len(mergeable_list) > 1:
-                merged_column = merge_curve_family(las_df, mergeable_list)
-                merged_column.rename(curve_parent, inplace=True)
-                final_columns.append(merged_column)
-
-            # if there are child columns but only one of them (ie no merge)
-            if curve_parent not in cols and len(mergeable_list) == 1:
-                selected_col = las_df[mergeable_list[0]]
-                final_columns.append(selected_col)
-
-            else:
-                gdt.KnownException("Curve parent not present.")
+        if curve_parent in cols:
+            # The preferred curve already exists, drop any redundant mergeable columns.
+            # e.g. cols == ["DEPTH", ...]  # [DEPTH:01, etc], will be dropped
+            selected_col = las_df[curve_parent]
+            final_columns.append(selected_col)
+        elif curve_parent not in cols and len(mergeable_list) > 1:
+            # Need to merge the curves with different suffixes.
+            # e.g. cols == ["DEPTH:01", "DEPTH-2", ...]  # will merge "DEPTH" cols
+            merged_column = merge_curve_family(las_df, mergeable_list)
+            merged_column.rename(curve_parent, inplace=True)
+            final_columns.append(merged_column)
+        elif curve_parent not in cols and len(mergeable_list) == 1:
+            # The preferred alias is not present, but a suffixed version is.
+            # e.g. cols == ["DEPTH:01", ...]  # Use the only available "DEPTH" col
+            selected_col = las_df[mergeable_list[0]]
+            final_columns.append(selected_col)
+        else:
+            break  # It's a curve alias that is irrelevant here.
 
     result_df = pd.concat(final_columns, axis=1)
-    result_df.set_index("DEPTH", inplace=True)
+    result_df.set_index(index_name, inplace=True)
 
     # Replace Curves in LAS file, preserve other file metadata
     for curve in las.curves[:]:
