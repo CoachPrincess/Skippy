@@ -128,7 +128,7 @@ def del_low_rank_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     """
     for alias_group in config.values():
         # All curves in file, that are in the same configured group of aliases
-        curve_group = (c.mnemonic for c in las.curves[:] if c.mnemonic in alias_group)
+        curve_group = [c.mnemonic for c in las.curves[:] if c.mnemonic in alias_group]
 
         # Select the top ranked alias from config
         top_alias = ""
