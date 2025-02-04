@@ -89,13 +89,14 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict) -> lasio.LASFile:
                 original_mneonic = curve.mnemonic
                 curve.mnemonic = preferred_alias
                 curve.mnemonic_temp = original_mneonic
-            else:
-                gdt.KnownException(
-                    f"[{curve.mnemonic}] does not appear in config."
-                    " In a future release, it will be deleted."
-                )
-                # TODO las.delete_curve(curve.mnemonic)
-                curve.mnemonic_temp = None
+                break  # Stop processing current curve mnemonic
+        else:
+            gdt.KnownException(
+                f"[{curve.mnemonic}] does not appear in config."
+                " In a future release, it will be deleted."
+            )
+            # TODO las.delete_curve(curve.mnemonic)
+            curve.mnemonic_temp = None
     return las
 
 
@@ -106,9 +107,16 @@ def set_curve_descriptions(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     curve_mnemonic() checks that the curve mnemonic has been configured.
     """
     for curve in las.curves[:]:
-        curve.descr = (
-            config[curve.mnemonic] + f" - Source File Mnemonic [{curve.mnemonic_temp}]"
-        )
+        try:
+            curve.descr = (
+                config[curve.mnemonic]
+                + f" - Source File Mnemonic [{curve.mnemonic_temp}]"
+            )
+        except KeyError as exc:
+            gdt.KnownException(
+                f"Unconfigured curves [{curve.mnemonic}]"
+                " aren't touched by this function."
+            )
     return las
 
 
