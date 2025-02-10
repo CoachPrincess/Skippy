@@ -64,7 +64,7 @@ if __name__ == "__main__":
             input_=_input,
             expert_config=expert_config,
         )
-        logger.info(f'Processing "{_input.name}"')
+        # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)
         skippy_process.addstep(step=step_1)
         skippy_process.addstep(step=step_2)
@@ -74,8 +74,8 @@ if __name__ == "__main__":
 
         if "end" not in skippy_process.step_history:
             logger.info(
-                f'"{_input.name}" failed during: {list(skippy_process.step_history)[-1]}'
-                "Check KnownExceptions log file."
+                f'"{_input.name}" failed during: {list(skippy_process.step_history)[-1]}.'
+                " Check Known Exceptions log file."
             )
         return result
         # tqdm.write(str(result))

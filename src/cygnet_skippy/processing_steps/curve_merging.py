@@ -120,6 +120,11 @@ class MergeCurves(Step):
             logger.info(
                 f"KnownException: {type(self).__name__} failed check [{check}].",
                 exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.input_,
+                },
             )
             return False
 
@@ -129,7 +134,13 @@ class MergeCurves(Step):
             return correct_curves(self.input_, self.global_cfg["expert_config"])
         except Exception:
             logger.info(
-                f"KnownException: Error in {type(self).__name__}", exc_info=True
+                f"KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
             )
             return None
 

@@ -29,16 +29,35 @@ class MetaDataCorrection(Step):
                     logger.info(
                         f"KnownException: Global : {k} was wrong type {t}.",
                         exc_info=True,
+                        extra={
+                            "process_": "Skippy",
+                            "step_": type(self).__name__,
+                            "input_": {self.input_.name},
+                        },
                     )
                     check.append(False)
             else:
-                logger.info(f"KnownException: Global : {k} missing.", exc_info=True)
+                logger.info(
+                    f"KnownException: Global : {k} missing.",
+                    exc_info=True,
+                    extra={
+                        "process_": "Skippy",
+                        "step_": type(self).__name__,
+                        "input_": {self.input_.name},
+                    },
+                )
                 check.append(False)
 
         if not isinstance(input_, lasio.LASFile):
             check.append(False)
             logger.info(
-                f"KnownException: Input : {input_} was wrong type {t}.", exc_info=True
+                f"KnownException: Input : {input_} was wrong type {t}.",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": {self.input_.name},
+                },
             )
 
         if all(check):

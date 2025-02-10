@@ -45,14 +45,33 @@ class SafeReadLas(Step):
             logger.info(
                 f"KnownException: {input_} was wrong type [{type(input_)}].",
                 exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.input_,
+                },
             )
             check.append(False)
         if "station" in str(input_.name).lower():
-            logger.info("KnownException: Station files not supported.", exc_info=True)
+            logger.info(
+                "KnownException: Station files not supported.",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.input_,
+                },
+            )
             check.append(False)
         if input_.suffix.lower() != ".las":
             logger.info(
-                "KnownException: Input filepath is not a .las file.", exc_info=True
+                "KnownException: Input filepath is not a .las file.",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.input_,
+                },
             )
             check.append(False)
 
@@ -70,7 +89,12 @@ class SafeReadLas(Step):
             return las
         except Exception as exc:
             logger.info(
-                f"KnownException: exception when reading file {self.input_}",
+                f"KnownException: LAS read failed.",
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.input_,
+                },
                 exc_info=True,
             )
             return None
