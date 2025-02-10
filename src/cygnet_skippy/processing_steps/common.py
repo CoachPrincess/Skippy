@@ -4,6 +4,9 @@ from pathlib import Path
 
 import geo_digital_tools as gdt
 import lasio
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def save(output: lasio.LASFile, subdir: str, cfg: dict):

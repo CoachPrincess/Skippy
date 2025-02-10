@@ -1,4 +1,4 @@
-"""Cygnet : Skippy
+"""Cygnet: Skippy.
 
 GSWA Cygnets are tools for Harmonising geoscience datasets. Skippy harmonises downhole petrophysical logging data.
 """
@@ -11,9 +11,8 @@ except PackageNotFoundError:
     # package is not installed
     pass
 
+from cygnet_skippy.processing_steps.curve_merging import MergeCurves
 from cygnet_skippy.processing_steps.las_formatting import SafeReadLas
 from cygnet_skippy.processing_steps.metadata_correction import MetaDataCorrection
-from cygnet_skippy.processing_steps.curve_merging import MergeCurves
-
 
 __all__ = ["SafeReadLas", "MetaDataCorrection", "MergeCurves"]

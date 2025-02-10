@@ -1,12 +1,15 @@
 """Define the Step to safely read a las file."""
 
+import logging
 from pathlib import Path
 
 import geo_digital_tools as gdt
 import lasio
 from geo_digital_tools.cygnet import Step
 
-from cygnet_skippy.processing_steps.common import save
+from cygnet_skippy.processing_steps.common import save_las
+
+logger = logging.getLogger(f"{__name__}")
 
 
 class SafeReadLas(Step):
@@ -31,21 +34,26 @@ class SafeReadLas(Step):
         for k, t in zip(required_global_keys, required_global_types):
             if k in global_cfg.keys():
                 if not isinstance(global_cfg[k], t):
-                    gdt.KnownException(f"Global : {k} was wrong type {t}.")
+                    logger.info(f"KnownException: Global : {k} was wrong type {t}.")
                     check.append(False)
             else:
-                gdt.KnownException(f"Global : {k} missing.")
+                logger.info(f"KnownException: Global : {k} missing.")
                 check.append(False)
 
         # check inputs
         if not isinstance(input_, Path):
-            gdt.KnownException(f"Input : {input_} was wrong type [{type(input_)}].")
+            logger.info(
+                f"KnownException: {input_} was wrong type [{type(input_)}].",
+                exc_info=True,
+            )
             check.append(False)
         if "station" in str(input_.name).lower():
-            gdt.KnownException("Station files not supported.")
+            logger.info("KnownException: Station files not supported.", exc_info=True)
             check.append(False)
         if input_.suffix.lower() != ".las":
-            gdt.KnownException("Input filepath is not a .las file.")
+            logger.info(
+                "KnownException: Input filepath is not a .las file.", exc_info=True
+            )
             check.append(False)
 
         if all(check):
@@ -61,7 +69,10 @@ class SafeReadLas(Step):
             las = lasio.read(self.input_, engine="normal")
             return las
         except Exception as exc:
-            gdt.KnownException(f"Exception when reading file {self.input_}, {exc}")
+            logger.info(
+                f"KnownException: exception when reading file {self.input_}",
+                exc_info=True,
+            )
             return None
 
     def save_method(self):

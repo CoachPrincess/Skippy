@@ -1,3 +1,4 @@
+import logging
 import re
 from pathlib import Path
 
@@ -6,7 +7,9 @@ import lasio
 import pandas as pd
 from geo_digital_tools.cygnet import Step
 
-from cygnet_skippy.processing_steps.common import save
+from cygnet_skippy.processing_steps.common import save_las
+
+logger = logging.getLogger(f"{__name__}")
 
 
 def _merge_curve_indices(las_df: pd.DataFrame, indexed_curves: list[str]) -> pd.Series:
@@ -114,15 +117,20 @@ class MergeCurves(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            gdt.KnownException(f"{type(self).__name__} failed check [{check}].")
+            logger.info(
+                f"KnownException: {type(self).__name__} failed check [{check}].",
+                exc_info=True,
+            )
             return False
 
     def run(self) -> lasio.LASFile | None:
         """Merge curves to preserve only the highest quality available."""
         try:
             return correct_curves(self.input_, self.global_cfg["expert_config"])
-        except Exception as exc:
-            gdt.KnownException(f"Error in {type(self).__name__}: {exc}")
+        except Exception:
+            logger.info(
+                f"KnownException: Error in {type(self).__name__}", exc_info=True
+            )
             return None
 
     def save_method(self):
