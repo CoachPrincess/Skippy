@@ -135,9 +135,4 @@ class MergeCurves(Step):
 
     def save_method(self):
         """Save the output."""
-        try:
-            save(self.output, self.name, self.global_cfg)
-        except Exception as exc:
-            gdt.KnownException(
-                f"{self.global_cfg['input_'].name} - Failed to Write {str(exc)}"
-            )
+        save_las(self.output, self.name, self.global_cfg)
