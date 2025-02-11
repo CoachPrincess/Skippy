@@ -11,7 +11,8 @@ from geo_digital_tools.cygnet import Step
 def calculate_path(input_: lasio.LASFile, survey_df: pd.DataFrame):
     # pull data out of the curve
     las_depths = input_.curves["DEPTH"].data
-    survey_df.sort_values("MD", inplace=True)
+    uwi_from_file = input_.well.UWI.value
+    survey_df = survey_df[survey_df["BoreholeId"] == uwi_from_file].sort_values("MD")
 
     # fit the curve and resample based on depths in the las
     wp_dev = wp.deviation(
@@ -55,12 +56,18 @@ class DeSurvey(Step):
 
     def canhandle(self, input_, global_cfg: dict) -> bool:
         """Desurvey requires a LAS file, 'survey_df' config key, and for there to be values in survey_df associated with the lasobject."""
-        # TODO check if there is survey data assocaited with this las file.
+        # TODO confirm behaviour if file UWI empty
+        uwi_from_file = input_.well.UWI.value
         check = {
             "Input is valid": isinstance(input_, lasio.LASFile),
             "Config is valid": "survey_df" in global_cfg.keys()
             and isinstance(global_cfg["survey_df"], pd.DataFrame),
-            "Survey data exists": False,
+            "Survey data exists": len(
+                global_cfg["survey_df"][
+                    global_cfg["survey_df"]["BoreholeId"] == uwi_from_file
+                ]
+            )
+            > 0,
         }
 
         if all(check.values()):
