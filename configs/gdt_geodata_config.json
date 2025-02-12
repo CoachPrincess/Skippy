@@ -1,0 +1,6 @@
+{
+    "sqlalchemy": {
+        "sqlalchemy.url": "mssql+pyodbc://@sqlu1\\uat1/GEODATA?driver=ODBC+Driver+17+for+SQL+Server",
+        "sqlalchemy.echo": "False"
+    }
+}
