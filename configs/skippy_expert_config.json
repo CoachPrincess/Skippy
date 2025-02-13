@@ -1,5 +1,39 @@
 {
-    "meta_alias": {
+    "save_location": "C:\\workplace\\data\\skippy_data\\outputs",
+    "version_alias": {
+        "VERS": "",
+        "WRAP": "",
+        "DLM": ""
+    },
+    "well_alias": {
+        "COMP": [],
+        "WELL": [],
+        "FLD": [],
+        "LOC": [],
+        "PROV": [],
+        "CNTY": [],
+        "STAT": [],
+        "CTRY": [],
+        "SRVC": [],
+        "DATE": [],
+        "UWI": [],
+        "API": [],
+        "UBI": [],
+        "BOREHOLE": [],
+        "LATI": [],
+        "LONG": [],
+        "XCOORD": [],
+        "YCOORD": [],
+        "SRVR": [],
+        "DMF": [],
+        "LMF": [],
+        "CS": [],
+        "CDD": [],
+        "CDL": [],
+        "TDD": [],
+        "TD": []
+    },
+    "curve_alias": {
         "DEPTH": [
             "DEPT",
             "DEPTH",
@@ -1459,6 +1493,8 @@
             "feet"
         ]
     },
+    "param_alias": {
+    },
     "units_config": {
         "parent_curve_units": {
             "DEPTH": "m",
@@ -1519,6 +1555,5 @@
         "INC": "Borehole Inclination",
         "AZI": "Borehole Azimuth",
         "BS": "Bitsize"
-    },
-    "save_location": "C:\\workplace\\data\\skippy_data\\outputs"
+    }
 }
