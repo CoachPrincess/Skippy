@@ -89,13 +89,13 @@ def invert_dict(cfg: dict) -> dict:
 def apply_descriptions(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
     """Apply preferred descriptions to params that have been standardised already.
 
-    Assumes that las has passed through drop_and_rename_params().
+    Assumes that las has passed through configure_params().
     """
     for param in las.params:
-        param.descr = (
-            cfg[param.mnemonic] + f" - Source File Mnemonic [{param.mnemonic_temp}]"
-        )
-
+        try:
+            param.descr = f"{cfg[param.mnemonic]} " + param.descr
+        except KeyError:
+            logger.debug(f"param [{param.mnemonic}] has no configured description.")
     return las
 
 
@@ -137,3 +137,20 @@ class HarmoniseParam(Step):
         """Save the output."""
         save_las(self.output, self.name, self.global_cfg)
 
+
+if __name__ == "__main__":
+    import json
+
+    file_ref = Path(
+        r"C:\workplace\data\skippy_data\outputs\Step_0_File_Validation\8_DSL-TTRM_GRTOSURFACE.las"
+    )
+    las = lasio.LASFile(file_ref)
+    cfg_p = Path(r"configs\skippy_expert_config.json")
+    cfg = json.loads(cfg_p.read_text())
+    param_alias_cfg = cfg["param_alias"]
+    descr_cfg = cfg["descriptions"]
+
+    las = configure_params(las, param_alias_cfg)
+    output = apply_descriptions(las, descr_cfg)
+
+    print("Done")
