@@ -33,40 +33,37 @@ def configure_params(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
     )
     for param in unconfigured_params:
         las.params.__delitem__(param)
-        # ix = las.params.keys().index(param)
-        # las.params.pop(ix)
 
-    # check for redundant params - keep and rename only the top rank
-    # These are only configured params with names that are not preferred
-    rename_params = {p for p in configured_params if p not in preferred_aliases}
+    # Check for redundant params - keep and rename only the top ranked
+    # These are the configured params that have non-preferred names
     alias_lookup = invert_dict(cfg)
-    rename_todo = {rp: alias_lookup[rp] for rp in rename_params}
+    rename_params = (p for p in configured_params if p not in preferred_aliases)
+    rename_todo = {p: alias_lookup[p] for p in rename_params}
 
     while rename_todo:
         param, pref_alias = rename_todo.popitem()
         if pref_alias in rename_todo.values():
             # There is more than one param to consider for the preferred alias.
-            for alias in cfg[pref_alias]:
-                # Check through the alias group
-                if alias in rename_params:
+            for alias in cfg[pref_alias][1:]:
+                # Check through the alias group. Ordered, the first match is the best.
+                if alias == param:
+                    # Our todo param is the best available alias
+                    las.params[alias].descr = f"(Was {param}: {las.params[alias].descr})"  # fmt: skip
                     las.params[alias].mnemonic = pref_alias
-                    # cfg[pref_alias] is ordered by ranking, so the first match is the best.
-
-                    # Discard any redundant aliases among those to be renamed.
-                    for redundant in rename_params:
-                        if redundant in cfg[pref_alias] and alias != redundant:
-                            rename_todo.pop(redundant)
-                            las.params.__delitem__(redundant)
-                            drop_param_count += 1
                     break
-        else:
+                elif alias in rename_todo:
+                    # Our todo param is a redundant alias
+                    las.params.__delitem__(param)
+                    drop_param_count += 1
+                    break
+        else:  # Only one parameter to choose for best alias
+            las.params[param].descr = f"(Was {param}: {las.params[param].descr})"
             las.params[param].mnemonic = pref_alias
 
     if any(p for p in las.params.keys() if p not in cfg_params):
         logger.error("Unconfigured or un-renamed params still exist in las file.")
 
-    out_param_count = len(las.params)
-    if out_param_count != in_param_count - drop_param_count:
+    if len(las.params) != in_param_count - drop_param_count:
         gdt.CodeError("Count of Input vs output LAS parameters does not make sense.")
         logger.error("Parameters went unaccounted.", exc_info=True)
 
@@ -74,10 +71,16 @@ def configure_params(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
 
 
 def invert_dict(cfg: dict) -> dict:
-    """Create a {v0:k0,...,v4:k1} dictionary for dict like {k0: [v0,v1,v2], k1: [v3,v4]}."""
+    """Create a {v0:k0,...,v4:k1} dictionary for dict like {k0: [v0,v1,v2], k1: [v3,v4]}.
+
+    k and v must be strings. Does not support duplicated values.
+    """
     inverted_dict = {}
     for key, list_ in cfg.items():
         for item in list_:
+            if item in inverted_dict:
+                Exception(f"Duplicate value for {item} in dict.")
+                logger.critical("Expert config contains duplicate aliases.")
             inverted_dict[item] = key
             # inverted_dict[item] = {key: list_.index(item)}
     return inverted_dict
