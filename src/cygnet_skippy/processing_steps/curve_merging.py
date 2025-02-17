@@ -123,7 +123,7 @@ class MergeCurves(Step):
                 extra={
                     "process_": "Skippy",
                     "step_": type(self).__name__,
-                    "input_": self.input_,
+                    "input_": self.global_cfg["input_"].name,
                 },
             )
             return False
