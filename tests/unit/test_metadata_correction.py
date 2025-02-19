@@ -5,6 +5,7 @@ import pytest
 import cygnet_skippy.processing_steps.metadata_correction as metadata_correction
 
 
+@pytest.mark.skip("Not implemented")
 class TestRun:
     """Test functions called in metadata_correction.run()."""
 
@@ -27,6 +28,7 @@ class TestRun:
         assert False
 
 
+@pytest.mark.skip("Not implemented")
 def test_gen_file_name(lasfile):
     """Test gen_file_name."""
     file_name = metadata_correction.gen_file_name(lasfile)

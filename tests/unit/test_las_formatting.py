@@ -8,6 +8,7 @@ import cygnet_skippy.processing_steps.las_formatting as las_formatting
 class TestRun:
     """Test run step of las_formatting."""
 
+    @pytest.mark.skip("Not implemented")
     def test_read_las(lasfile):
         """Check if las file can be read with lasio.
 

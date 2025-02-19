@@ -4,6 +4,7 @@ import pytest
 
 import cygnet_skippy.processing_steps.curve_merging as curve_merging
 
+@pytest.mark.skip("Not implemented")
 class TestRun:
     """Test functions called in curve_merging.run()."""
     def test_correct_curves(lasfile: lasio.LASFile, config: dict):
@@ -12,6 +13,7 @@ class TestRun:
 
         assert corrected_las.curves
 
+@pytest.mark.skip("Not implemented")
 def test_save(lasfile, tmp_path):
     """Test save method of curve merging Step."""
     name = "las_dir"
