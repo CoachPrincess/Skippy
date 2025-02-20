@@ -2,7 +2,7 @@ from types import SimpleNamespace
 import lasio
 import pytest
 
-import cygnet_skippy.processing_steps.merge_curves as merge_curves
+import cygnet_skippy.steps.merge_curves as merge_curves
 
 @pytest.mark.skip("Not implemented")
 class TestRun:

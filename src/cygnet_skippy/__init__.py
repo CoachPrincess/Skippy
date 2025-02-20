@@ -11,10 +11,10 @@ try:
 except PackageNotFoundError:
     pass
 
-from cygnet_skippy.processing_steps.harmonise_curves import HarmoniseCurves
-from cygnet_skippy.processing_steps.harmonise_params import HarmoniseParams
-from cygnet_skippy.processing_steps.las_formatting import SafeReadLas
-from cygnet_skippy.processing_steps.merge_curves import MergeCurves
+from cygnet_skippy.steps.harmonise_curves import HarmoniseCurves
+from cygnet_skippy.steps.harmonise_params import HarmoniseParams
+from cygnet_skippy.steps.las_formatting import SafeReadLas
+from cygnet_skippy.steps.merge_curves import MergeCurves
 
 __all__ = [
     "HarmoniseCurves",

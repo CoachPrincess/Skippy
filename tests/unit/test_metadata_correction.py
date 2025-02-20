@@ -2,7 +2,7 @@ from types import SimpleNamespace
 import lasio
 import pytest
 
-import cygnet_skippy.processing_steps.harmonise_curves as harmonise_curves
+import cygnet_skippy.steps.harmonise_curves as harmonise_curves
 
 
 @pytest.mark.skip("Not implemented")
