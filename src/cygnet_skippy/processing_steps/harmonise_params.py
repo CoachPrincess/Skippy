@@ -99,7 +99,7 @@ def apply_descriptions(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
     return las
 
 
-class HarmoniseParam(Step):
+class HarmoniseParams(Step):
     """Harmonise the parameter section of a LAS file."""
 
     def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:

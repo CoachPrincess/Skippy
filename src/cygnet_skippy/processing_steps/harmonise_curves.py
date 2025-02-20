@@ -10,7 +10,7 @@ from cygnet_skippy.processing_steps.common import save_las
 logger = logging.getLogger(f"{__name__}")
 
 
-class MetaDataCorrection(Step):
+class HarmoniseCurves(Step):
     """Delete redundant curves and rename curves to configured preferred name."""
 
     def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:
@@ -70,7 +70,7 @@ class MetaDataCorrection(Step):
     def run(self) -> lasio.LASFile:
         """Corrects meta data to facilitate later reprocessing."""
         config = self.global_cfg["expert_config"]
-        meta_alias_config = config["meta_alias"]
+        meta_alias_config = config["curve_alias"]
         descr_config = config["descriptions"]
 
         las1 = del_low_rank_curves(self.input_, meta_alias_config)
