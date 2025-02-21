@@ -3,6 +3,7 @@
 import itertools
 import logging
 from pathlib import Path
+from typing import Any
 
 import geo_digital_tools as gdt
 import lasio
@@ -102,7 +103,7 @@ logger = logging.getLogger(f"{__name__}")
 def configure_headers(
     las: lasio.LASFile,
     cfg: dict,
-    temp_: str = "temp_",
+    temp_: str = "temp_",  # Note 5 char len is hardcoded for temp_ removal.
 ) -> lasio.LASFile:
     """Set up the configured ~V, ~W and ~P headers with units and descriptions.
 
@@ -142,6 +143,37 @@ def configure_headers(
 
     las.write("test_output.LAS")
     return las
+
+
+def populate_values(las: lasio.LASFile, cfg: dict) -> None:
+    """Find suitable values to fill empty items in las.
+
+    This function iterates through the now populated las file (after
+    configure_headers()) and moves the most suitable values into the item.
+
+    Use las.params[:] if you are going to delete params while iterating.
+
+    NOTE: lowercase temp_ means file hasn't been written out since configure_headers.
+    """
+    for las_item in las.params[::-1]:  # Reverse so we consume the temp_ items first
+        if "temp_" in las_item.mnemonic:
+            las_item.value = _populate_value(las, las_item, cfg)
+            las_item.mnemonic = las_item.mnemonic[5:]  # trim "temp_" off.
+        else:
+            del las_item
+
+
+def _populate_value(las: lasio.LASFile, las_item: lasio.HeaderItem, cfg: dict) -> Any:
+    alias_count = 0
+    for alias in cfg[las_item.mnemonic[5:]]:
+        if alias in las.params:
+            las_item.value = las.params[alias].value
+            alias_count += 1
+            if alias_count > 1:
+                raise NotImplementedError(
+                    f"Multiple alias options found for {alias}, requires SME config."
+                )
+    return las_item.value
 
 
 class HarmoniseParams(Step):
