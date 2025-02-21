@@ -99,21 +99,49 @@ logger = logging.getLogger(f"{__name__}")
 #     return las
 
 
-def configure_headers(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
-    """Set up the configured Version, Well and Parameter headers with units and descriptions."""
+def configure_headers(
+    las: lasio.LASFile,
+    cfg: dict,
+    temp_: str = "temp_",
+) -> lasio.LASFile:
+    """Set up the configured ~V, ~W and ~P headers with units and descriptions.
+
+    To ensure correct ordering, all items are appended using a temp_{name}.
+    1. Configured items already existing in the las will be merged here.
+    2. Configured items not existing in the las will be populated later.
+    3. Unconfigured items existing in the las will be deleted, after their contents
+    examined for the populating process.
+
+    Args:
+        las: Lasfile, generally at the earliest processing Step.
+        cfg: Expert config containing all config sections
+        temp_: String to use as mnemonic placeholder.
+            NOTE: If a las file is written, it will be converted to UPPERCASE when re-read.
+    """
     for section, mnemonics in cfg["Sections"].items():
         if section == "Curve_alias":
             continue  # Curves are handled in a separate step.
         for mnemonic in mnemonics:
-            las.sections[section].get(mnemonic, add=True)  # Ensure Item exists
-            las.sections[section][mnemonic] = lasio.HeaderItem(
-                mnemonic=mnemonic,
-                unit=cfg["Units"]["Sections"].get(mnemonic, ""),
-                value=las.sections[section][mnemonic].value,
-                descr=cfg["Descriptions"].get(mnemonic, ""),
-            )
-    las.write("test.LAS")
-    return las  #
+            prior_value = las.sections[section].get(mnemonic, "").value
+
+            temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
+            temp_section.value = prior_value
+            temp_section.unit = cfg["Units"].get(mnemonic, "")
+            temp_section.descr = cfg["Descriptions"].get(mnemonic, "")
+
+            if prior_value:  # Item no longer required
+                del las.sections[section][mnemonic]
+                temp_section.mnemonic = mnemonic
+
+    # DLM is handled by lasio in a generally useful way, but can break things here.
+    try:
+        las.version[f"temp_DLM"].value = "SPACE"
+        las.version[f"temp_DLM"].mnemonic = "DLM"
+    except KeyError:  # DLM wasn't included in input las. Explicitly include it.
+        pass
+
+    las.write("test_output.LAS")
+    return las
 
 
 class HarmoniseParams(Step):
