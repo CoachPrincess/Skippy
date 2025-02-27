@@ -53,7 +53,7 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
         LASfile containing best available quality curve data.
     """
     # extract the dataframe and config
-    alias_config: dict = config["meta_alias"]
+    alias_config: dict[str] = config["meta_alias"]
     # ensure consistent column case
     las_df = las.df().copy(deep=True)
     index_name = las_df.index.name  # Index name should be "DEPTH" by now.
@@ -64,12 +64,12 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     final_columns: list[pd.Series] = []
     for preferred_alias in alias_config.keys():
         preferred_alias = preferred_alias.upper()
-        re_string = f"^{preferred_alias}[:-_]?[0-9]+$"
+        re_string = "^" + re.escape(preferred_alias) + r"[:\-_]?[0-9]+$"
         p = re.compile(re_string)
 
         # TODO make sure this list is in correct order
         indexed_curves: list[str] = [
-            c for c in cols if c != preferred_alias and p.match(c) is not None
+            c for c in cols if c != preferred_alias and p.match(c)
         ]
 
         if preferred_alias in cols:
@@ -109,8 +109,8 @@ class MergeCurves(Step):
         """Merge Curves requires a LAS file, and 'meta_alias' config key."""
         check = {
             "Input is valid": isinstance(input_, lasio.LASFile),
-            "Config is valid": "expert_config" in global_cfg.keys()
-            and isinstance(global_cfg["expert_config"], dict),
+            "Config exists": "expert_config" in global_cfg.keys()
+            and "meta_alias" in global_cfg["expert_config"],
         }
 
         if all(check.values()):

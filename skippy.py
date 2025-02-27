@@ -62,5 +62,5 @@ if __name__ == "__main__":
         skippy_process.addstep(step=step_2)
 
         # Run Process
-        result = skippy_process.run()
+        result = skippy_process.start()
         # tqdm.write(str(result))

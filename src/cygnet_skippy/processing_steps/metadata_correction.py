@@ -40,7 +40,7 @@ class MetaDataCorrection(Step):
         else:
             return False
 
-    def run(self):
+    def run(self) -> lasio.LASFile:
         """Corrects meta data to facilitate later reprocessing."""
         config = self.global_cfg["expert_config"]
         meta_alias_config = config["meta_alias"]
@@ -52,7 +52,7 @@ class MetaDataCorrection(Step):
 
         return las3
 
-    def save_method(self):
+    def save_method(self) -> None:
         """Save the output."""
         try:
             save(self.output, self.name, self.global_cfg)
@@ -64,8 +64,7 @@ class MetaDataCorrection(Step):
 
 def gen_file_name(las: lasio.LASFile) -> str:
     """Calculate a valid filename from the Well name of the las file."""
-    # FIXME when these fields are empty what do we do?
-    well_name = str(las.well.WELL.value).strip()
+    well_name = str(las.well.WELL.value or "UNKNOWN_WELL").strip()
     valid_well = "".join(
         c if c.isalnum() or c in ["-", "_"] else "_" for c in well_name
     )
@@ -85,9 +84,9 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     for curve in las.curves[:]:
         for preferred_alias, alias_group in config.items():
             if curve.mnemonic in alias_group:
-                original_mneonic = curve.mnemonic
+                original_mnemonic = curve.mnemonic
                 curve.mnemonic = preferred_alias
-                curve.mnemonic_temp = original_mneonic
+                curve.mnemonic_temp = original_mnemonic
                 break  # Stop processing current curve mnemonic
         else:
             gdt.KnownException(
