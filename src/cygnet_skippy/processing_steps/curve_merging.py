@@ -9,7 +9,7 @@ from geo_digital_tools.cygnet import Step
 from cygnet_skippy.processing_steps.common import save
 
 
-def merge_curve_indices(las_df: pd.DataFrame, indexed_curves: list[str]) -> pd.Series:
+def _merge_curve_indices(las_df: pd.DataFrame, indexed_curves: list[str]) -> pd.Series:
     """Merge curve indices in las_df.
 
     This function is called when there are columns (curves) that share a curve name,
@@ -26,14 +26,10 @@ def merge_curve_indices(las_df: pd.DataFrame, indexed_curves: list[str]) -> pd.S
     Hint:
         indexed_curves could be from las_df.columns.to_list() = ['COL','COL:1','COL:2']
     """
-    merged_column = pd.Series(dtype="float64")
-
+    merged_column = las_df[indexed_curves[0]].astype("float64")
     # the result of this loop is a single updated column with the curve_parent as the string
-    for i, curve in enumerate(indexed_curves):
-        if i == 0:
-            merged_column = las_df[curve].combine_first(las_df[indexed_curves[i + 1]])
-        if i > 0 and i < len(indexed_curves) - 1:
-            merged_column = merged_column.combine_first(las_df[indexed_curves[i + 1]])
+    for curve in indexed_curves[1:]:
+        merged_column = merged_column.combine_first(las_df[curve])
 
     return merged_column
 
@@ -80,7 +76,7 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
         elif preferred_alias not in cols and len(indexed_curves) > 1:
             # Need to merge the curves with different indices.
             # e.g. cols == ["DEPTH:01", "DEPTH-2", ...]  # will merge "DEPTH" cols
-            merged_column = merge_curve_indices(las_df, indexed_curves)
+            merged_column = _merge_curve_indices(las_df, indexed_curves)
             merged_column.rename(preferred_alias, inplace=True)
             final_columns.append(merged_column)
         elif preferred_alias not in cols and len(indexed_curves) == 1:
