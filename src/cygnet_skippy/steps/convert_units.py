@@ -1,7 +1,81 @@
-# import unum.units as u
-# from unum import Unum
-# import lasio as las
-# from cygnet_skippy.utils.exceptions import KnownException
+"""Functions to convert units and coordinate systems."""
+
+import logging
+import re
+
+import utm
+
+logger = logging.getLogger(__name__)
+
+
+def harmonise_coords(
+    input_latlon: tuple[str] = None,
+    input_utm: tuple[str, str, str] = None,
+    northern=False,
+) -> tuple[tuple[str]]:
+    """Clean all coordinates and validate existing. Written for S Hemisphere.
+
+    Calculates UTM from wgs84 and wgs84 from UTM. If both exist, validate they
+    are within a tolerance (TODO).
+    Best effort in pre-cleaning values for calculation.
+
+    Args:
+        input_latlon: lat/lon
+        input_utm: E/N/Zone
+        northern: True if assuming input from Northern Hemisphere
+
+    Returns:
+        coord_latlon: lat/lon to 6 decimal places.
+        coord_utm: UTM E/N/Zone to 2 decimal places.
+    """
+    if input_latlon is None and input_utm is None:
+        raise ValueError("Must specify at least one of the input coordinate options.")
+
+    def _dms_to_decimal(dms: str) -> float | None:
+        """Extract 3 int or decimal numbers with arbitrary character seps."""
+        reg = re.compile(r"(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?)")
+        match = reg.search(dms)
+        try:
+            d, m, s = match.groups()
+        except ValueError:
+            logger.info("KnownError: Invalid dms coords found for %s.", dms)
+            return None
+        return float(d) + float(m) / 60 + float(s) / (60 * 60)
+
+    if input_latlon is not None:
+        try:  # TODO better check for Decimal degrees vs DMS.
+            lat, lon = input_latlon
+            lat = float(lat)
+            lon = float(lon)
+        except ValueError:
+            lat = _dms_to_decimal(input_latlon[0])
+            lon = _dms_to_decimal(input_latlon[1])
+            if not northern:
+                lat *= -1  # Make Southern Hemisphere
+
+        coord_utm = utm.from_latlon(lat, lon)
+        coord_utm = (
+            (f"{coord_utm[0]:.2f}"),
+            (f"{coord_utm[1]:.2f}"),
+            (f"{coord_utm[2]} {coord_utm[3]}"),
+        )
+
+    if input_utm is not None:
+        reg = re.compile(r"(\d+\.\d+|\d+)")
+        e, n, z = input_utm
+        e = float(reg.findall(e)[0])
+        n = float(reg.findall(n)[0])
+        z = float(reg.findall(z)[0])
+        coord_latlon = utm.to_latlon(e, n, z, None, northern=northern)
+        coord_latlon = (f"{coord_latlon[0]:.6f}", f"{coord_latlon[1]:.6f}")
+
+    # TODO compare input and calculated coords to check UTM and latlon are close
+
+    output_latlon = coord_latlon or input_latlon  # Prefer harmonise values
+    output_utm = coord_utm or input_utm  # Fallback on input values "as-is"
+
+    return (output_latlon, output_utm)
+
 
 # # these are common units and their conversion factors
 # PERC = Unum.unit('%')
