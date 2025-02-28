@@ -1,11 +1,15 @@
 from pathlib import Path
-import lasio
 
 import geo_digital_tools as gdt
+import lasio
 from geo_digital_tools.cygnet import Step
+
+from cygnet_skippy.processing_steps.common import save
 
 
 class MetaDataCorrection(Step):
+    """Delete redundant curves and rename curves to configured preferred name."""
+
     def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:
         """This determines if the provided input is for meta-data correction is valid.
 
@@ -36,7 +40,7 @@ class MetaDataCorrection(Step):
         else:
             return False
 
-    def run(self):
+    def run(self) -> lasio.LASFile:
         """Corrects meta data to facilitate later reprocessing."""
         config = self.global_cfg["expert_config"]
         meta_alias_config = config["meta_alias"]
@@ -48,25 +52,19 @@ class MetaDataCorrection(Step):
 
         return las3
 
-    def save_method(self):
+    def save_method(self) -> None:
         """Save the output."""
         try:
-            save_location = (
-                Path(self.global_cfg["expert_config"]["save_location"]) / self.name
-            )
-            save_location.mkdir(parents=True, exist_ok=True)
-            new_name = save_location / self.global_cfg["input_"].name
-            self.output.write(str(new_name), version=2.0)
+            save(self.output, self.name, self.global_cfg)
         except Exception as exc:
             gdt.KnownException(
                 f"{self.global_cfg['input_'].name} - Failed to Write {str(exc)}"
             )
 
 
-def gen_file_name(las: lasio.LASFile):
+def gen_file_name(las: lasio.LASFile) -> str:
     """Calculate a valid filename from the Well name of the las file."""
-    # FIXME when these fields are empty what do we do?
-    well_name = str(las.well.WELL.value).strip()
+    well_name = str(las.well.WELL.value or "UNKNOWN_WELL").strip()
     valid_well = "".join(
         c if c.isalnum() or c in ["-", "_"] else "_" for c in well_name
     )
@@ -86,9 +84,9 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     for curve in las.curves[:]:
         for preferred_alias, alias_group in config.items():
             if curve.mnemonic in alias_group:
-                original_mneonic = curve.mnemonic
+                original_mnemonic = curve.mnemonic
                 curve.mnemonic = preferred_alias
-                curve.mnemonic_temp = original_mneonic
+                curve.mnemonic_temp = original_mnemonic
                 break  # Stop processing current curve mnemonic
         else:
             gdt.KnownException(
@@ -129,7 +127,7 @@ def del_low_rank_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
     """
     for alias_group in config.values():
         # All curves in file, that are in the same configured group of aliases
-        curve_group = (c.mnemonic for c in las.curves[:] if c.mnemonic in alias_group)
+        curve_group = [c.mnemonic for c in las.curves[:] if c.mnemonic in alias_group]
 
         # Select the top ranked alias from config
         top_alias = ""

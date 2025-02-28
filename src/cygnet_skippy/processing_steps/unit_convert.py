@@ -38,7 +38,7 @@
 #         pass
 
 #     # cond v resisitivty
-#     elif curve.menmonic in ["RESD","RESM","RESS"]:
+#     elif curve.mnemonic in ["RESD","RESM","RESS"]:
 #         pass
 
 #     # non-convert family

@@ -1,76 +1,135 @@
-import pandas as pd
 import re
-import lasio
+from pathlib import Path
+
 import geo_digital_tools as gdt
+import lasio
+import pandas as pd
+from geo_digital_tools.cygnet import Step
+
+from cygnet_skippy.processing_steps.common import save
 
 
-def merge_curve_family(las_df: pd.DataFrame, mergeable_list: list[str]) -> pd.Series:
+def _merge_curve_indices(las_df: pd.DataFrame, indexed_curves: list[str]) -> pd.Series:
+    """Merge curve indices in las_df.
+
+    This function is called when there are columns (curves) that share a curve name,
+    but have different indices (indicated by a numeric suffix) .
+
+    Args:
+        las_df: LAS file dataframe containing related curves with indices.
+        indexed_curves: List of Column names, i.e. curves, that are related
+
+    Returns:
+        Series object, with missing values the base curve ("COL") inputed from
+        related curves (e.g. "COL:01").
+
+    Hint:
+        indexed_curves could be from las_df.columns.to_list() = ['COL','COL:1','COL:2']
     """
-    This function merges curves that are numerical extensions of the provided curve_parent.
-    eg. las_df.columns.to_list() = ['COL','COL:1','COL:2']
-    """
-    result = pd.Series(dtype="float64")
-
+    merged_column = las_df[indexed_curves[0]].astype("float64")
     # the result of this loop is a single updated column with the curve_parent as the string
-    for i, _ in enumerate(mergeable_list):
-        if i == 0:
-            result = las_df[mergeable_list[i]].combine_first(
-                las_df[mergeable_list[i + 1]]
-            )
+    for curve in indexed_curves[1:]:
+        merged_column = merged_column.combine_first(las_df[curve])
 
-        if i > 0 and i < len(mergeable_list) - 1:
-            result = result.combine_first(las_df[mergeable_list[i + 1]])
-
-    return result
+    return merged_column
 
 
-@gdt.exception_handler()
-def correct_curves(las: lasio.LASFile, config: dict):
+def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
+    """Delete redundant curves in LAS File, but preserve the best available curve data at each depth.
+
+    Curves that should be kept are those that contain the highest quality information,
+    as defined by the config. If information is missing in the higher quality curve
+    but available in lower ranked curves, it is copied into the returned curves.
+
+    Args:
+        las: Input LASfile
+        config: Configuration for correction process. Must contain meta_alias field.
+
+    Returns:
+        LASfile containing best available quality curve data.
+    """
     # extract the dataframe and config
-    alias_config = config["meta_alias"]
+    alias_config: dict[str] = config["meta_alias"]
     # ensure consistent column case
     las_df = las.df().copy(deep=True)
-    las_df.columns = [x.upper() for x in las_df.columns]
-    cols = las_df.columns.to_list()
+    index_name = las_df.index.name  # Index name should be "DEPTH" by now.
+    las_df.reset_index(inplace=True)  # Convert first curve from index to column
+    cols = las_df.columns.tolist()
+    las_df.columns = [name.upper() for name in cols]
 
-    # perform the modifications
-    final_columns = []
-    for parent_list in alias_config.values():
-        for parent in parent_list:
+    final_columns: list[pd.Series] = []
+    for preferred_alias in alias_config.keys():
+        preferred_alias = preferred_alias.upper()
+        re_string = "^" + re.escape(preferred_alias) + r"[:\-_]?[0-9]+$"
+        p = re.compile(re_string)
 
-            curve_parent = parent.upper()
-            re_string = f"^{curve_parent}[:-_]?[0-9]+$"
-            p = re.compile(re_string)
+        # TODO make sure this list is in correct order
+        indexed_curves: list[str] = [
+            c for c in cols if c != preferred_alias and p.match(c)
+        ]
 
-            # TODO make sure this list is in correct order
-            mergeable_list = [
-                c for c in cols if p.match(c) != None and c != curve_parent
-            ]
-
-            # if the parent exists select and drop all other cols
-            if curve_parent in cols:
-                selected_col = las_df[curve_parent]
-                final_columns.append(selected_col)
-
-            # there are columns that are mergable
-            if curve_parent not in cols and len(mergeable_list) > 1:
-                merged_column = merge_curve_family(las_df, mergeable_list)
-                merged_column.rename(curve_parent, inplace=True)
-                final_columns.append(merged_column)
-
-            # if there are child columns but only one of them (ie no merge)
-            if curve_parent not in cols and len(mergeable_list) == 1:
-                selected_col = las_df[mergeable_list[0]]
-                final_columns.append(selected_col)
-
-            else:
-                gdt.KnownException("Curve parent not present.")
+        if preferred_alias in cols:
+            # The preferred curve already exists, drop any redundant mergeable columns.
+            # e.g. cols == ["DEPTH", ...]  # [DEPTH:01, etc], will be dropped
+            selected_col = las_df[preferred_alias]
+            final_columns.append(selected_col)
+        elif preferred_alias not in cols and len(indexed_curves) > 1:
+            # Need to merge the curves with different indices.
+            # e.g. cols == ["DEPTH:01", "DEPTH-2", ...]  # will merge "DEPTH" cols
+            merged_column = _merge_curve_indices(las_df, indexed_curves)
+            merged_column.rename(preferred_alias, inplace=True)
+            final_columns.append(merged_column)
+        elif preferred_alias not in cols and len(indexed_curves) == 1:
+            # The preferred alias is not present, but an indice is.
+            # e.g. cols == ["DEPTH:01", ...]  # Use the only available "DEPTH" col
+            selected_col = las_df[indexed_curves[0]]
+            final_columns.append(selected_col)
+        else:
+            break  # It's a curve alias that is irrelevant here.
 
     result_df = pd.concat(final_columns, axis=1)
+    result_df.set_index(index_name, inplace=True)
 
+    # Replace Curves in LAS file, preserve other file metadata
     for curve in las.curves[:]:
         las.delete_curve(curve.mnemonic)
-
     las.set_data_from_df(result_df)
 
     return las
+
+
+class MergeCurves(Step):
+    """Merge curves within a LAS file, deleting lower quality curves."""
+
+    def canhandle(self, input_, global_cfg: dict) -> bool:
+        """Merge Curves requires a LAS file, and 'meta_alias' config key."""
+        check = {
+            "Input is valid": isinstance(input_, lasio.LASFile),
+            "Config exists": "expert_config" in global_cfg.keys()
+            and "meta_alias" in global_cfg["expert_config"],
+        }
+
+        if all(check.values()):
+            self.input_ = input_
+            self.global_cfg = global_cfg
+            return True
+        else:
+            gdt.KnownException(f"{type(self).__name__} failed check [{check}].")
+            return False
+
+    def run(self) -> lasio.LASFile | None:
+        """Merge curves to preserve only the highest quality available."""
+        try:
+            return correct_curves(self.input_, self.global_cfg["expert_config"])
+        except Exception as exc:
+            gdt.KnownException(f"Error in {type(self).__name__}: {exc}")
+            return None
+
+    def save_method(self):
+        """Save the output."""
+        try:
+            save(self.output, self.name, self.global_cfg)
+        except Exception as exc:
+            gdt.KnownException(
+                f"{self.global_cfg['input_'].name} - Failed to Write {str(exc)}"
+            )
