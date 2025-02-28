@@ -1,10 +1,13 @@
+import logging
 from pathlib import Path
 
 import geo_digital_tools as gdt
 import lasio
 from geo_digital_tools.cygnet import Step
 
-from cygnet_skippy.processing_steps.common import save
+from cygnet_skippy.processing_steps.common import save_las
+
+logger = logging.getLogger(f"{__name__}")
 
 
 class MetaDataCorrection(Step):
@@ -23,15 +26,39 @@ class MetaDataCorrection(Step):
         for k, t in zip(required_global_keys, required_global_types):
             if k in global_cfg.keys():
                 if not isinstance(global_cfg[k], t):
-                    gdt.KnownException(f"Global : {k} was wrong type {t}.")
+                    logger.info(
+                        f"KnownException: Global : {k} was wrong type {t}.",
+                        exc_info=True,
+                        extra={
+                            "process_": "Skippy",
+                            "step_": type(self).__name__,
+                            "input_": {self.input_.name},
+                        },
+                    )
                     check.append(False)
             else:
-                gdt.KnownException(f"Global : {k} missing.")
+                logger.info(
+                    f"KnownException: Global : {k} missing.",
+                    exc_info=True,
+                    extra={
+                        "process_": "Skippy",
+                        "step_": type(self).__name__,
+                        "input_": {self.input_.name},
+                    },
+                )
                 check.append(False)
 
         if not isinstance(input_, lasio.LASFile):
             check.append(False)
-            gdt.KnownException(f"Input : {input_} was wrong type {t}.")
+            logger.info(
+                f"KnownException: Input : {input_} was wrong type {t}.",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": {self.input_.name},
+                },
+            )
 
         if all(check):
             self.input_ = input_
@@ -54,12 +81,7 @@ class MetaDataCorrection(Step):
 
     def save_method(self) -> None:
         """Save the output."""
-        try:
-            save(self.output, self.name, self.global_cfg)
-        except Exception as exc:
-            gdt.KnownException(
-                f"{self.global_cfg['input_'].name} - Failed to Write {str(exc)}"
-            )
+        save_las(self.output, self.name, self.global_cfg)
 
 
 def gen_file_name(las: lasio.LASFile) -> str:
@@ -81,6 +103,7 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict) -> lasio.LASFile:
 
     The source mnemonic is preserved in the description, using set_curve_description().
     """
+    delete_mnemonics: list[str] = []
     for curve in las.curves[:]:
         for preferred_alias, alias_group in config.items():
             if curve.mnemonic in alias_group:
@@ -89,12 +112,14 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict) -> lasio.LASFile:
                 curve.mnemonic_temp = original_mnemonic
                 break  # Stop processing current curve mnemonic
         else:
-            gdt.KnownException(
-                f"[{curve.mnemonic}] does not appear in config."
-                " In a future release, it will be deleted."
-            )
-            # TODO las.delete_curve(curve.mnemonic)
+            delete_mnemonics.append(curve.mnemonic)
             curve.mnemonic_temp = None
+    if delete_mnemonics:
+        logger.warning(
+            f"Curves {delete_mnemonics} do not appear in config."
+            " In a future release, they will be deleted from the LAS file."
+        )
+        # TODO las.delete_curve(curve.mnemonic)
     return las
 
 
@@ -111,9 +136,10 @@ def set_curve_descriptions(las: lasio.LASFile, config: dict) -> lasio.LASFile:
                 + f" - Source File Mnemonic [{curve.mnemonic_temp}]"
             )
         except KeyError as exc:
-            gdt.KnownException(
-                f"Unconfigured curves [{curve.mnemonic}]"
-                " aren't touched by this function."
+            logger.debug(
+                f"KnownException: Unconfigured curves [{curve.mnemonic}]"
+                " aren't touched by this function.",
+                exc_info=True,
             )
     return las
 

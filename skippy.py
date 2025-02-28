@@ -9,6 +9,7 @@ This executes in the following stages:
 It can also optionally save the output of each processing step to a local las file.
 """
 
+import itertools
 import json
 from pathlib import Path
 
@@ -36,10 +37,15 @@ def load_wapims_data():
 
 
 if __name__ == "__main__":
+    logger = gdt.use_gdt_logging(
+        name="cygnet_skippy", log_dir="logs", use_excepthook=True
+    )
+
     config_path = Path("configs/skippy_expert_config.json")
     expert_config = json.loads(config_path.read_text())
     data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
-    data_files = list(data_path.rglob("*.las"))[:10]
+    data_files = list(data_path.rglob("*.las"))[:]
+    data_file_batches = itertools.batched(data_files, 1024)
 
     # load data from wapims
     # wapims_metadata_df, wapims_survey_df = load_wapims_data()
@@ -50,17 +56,31 @@ if __name__ == "__main__":
     step_2 = skippy.MergeCurves("Step_2_CurveMerging", save=True)
 
     # Construct and run Cygnet Process for each file
-    for file in tqdm(data_files):
+
+    def concurrent_process(_input):
+        """Perform Cynget using concurrent Futures."""
         skippy_process = cygnet.Process(
             "Skippy",
-            input_=file,
+            input_=_input,
             expert_config=expert_config,
         )
-        gdt.KnownException(f"Processing '{file.name}'")
+        # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)
         skippy_process.addstep(step=step_1)
         skippy_process.addstep(step=step_2)
 
         # Run Process
         result = skippy_process.start()
+
+        if "end" not in skippy_process.step_history:
+            logger.info(
+                f'"{_input.name}" failed during: {list(skippy_process.step_history)[-1]}.'
+                " Check Known Exceptions log file."
+            )
+        return result
         # tqdm.write(str(result))
+
+    with tqdm(desc=f"Skippy Processing Single", total=len(data_files)) as pbar:
+        for file in data_files:
+            concurrent_process(file)
+            pbar.update(1)
