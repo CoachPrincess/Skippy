@@ -21,12 +21,12 @@ classifiers = [
 ]
 
 dependencies = [
-  'tqdm==4.66',
-  'pandas==2.2.2',
+  'tqdm~=4.66',
+  'pandas~=2.2',
   'numpy~=2.0',
   'lasio==0.31',
   'wellpathpy==0.5',
-  'scipy==1.14.0',
+  'scipy~=1.14',
 ]
 
 [project.optional-dependencies]
