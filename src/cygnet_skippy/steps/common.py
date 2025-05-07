@@ -3,7 +3,7 @@
 import datetime
 from pathlib import Path
 
-import skippy
+import cygnet_skippy as skippy
 
 import geo_digital_tools as gdt
 import lasio
