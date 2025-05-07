@@ -46,13 +46,13 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
 
     Args:
         las: Input LASfile
-        config: Configuration for correction process. Must contain meta_alias field.
+        config: Configuration for correction process. Must contain ["Sections"]["Curve_alias"] field.
 
     Returns:
         LASfile containing best available quality curve data.
     """
     # extract the dataframe and config
-    alias_config: dict[str] = config["meta_alias"]
+    alias_config: dict[str] = config["Sections"]["Curve_alias"]
     # ensure consistent column case
     las_df = las.df().copy(deep=True)
     index_name = las_df.index.name  # Index name should be "DEPTH" by now.
@@ -109,7 +109,7 @@ class MergeCurves(Step):
         check = {
             "Input is valid": isinstance(input_, lasio.LASFile),
             "Config exists": "expert_config" in global_cfg.keys()
-            and "meta_alias" in global_cfg["expert_config"],
+            and "Curve_alias" in global_cfg["expert_config"]["Sections"],
         }
 
         if all(check.values()):

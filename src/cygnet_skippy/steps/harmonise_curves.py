@@ -70,8 +70,8 @@ class HarmoniseCurves(Step):
     def run(self) -> lasio.LASFile:
         """Corrects meta data to facilitate later reprocessing."""
         config = self.global_cfg["expert_config"]
-        meta_alias_config = config["curve_alias"]
-        descr_config = config["descriptions"]
+        meta_alias_config = config["Sections"]["Curve_alias"]
+        descr_config = config["Descriptions"]
 
         las1 = del_low_rank_curves(self.input_, meta_alias_config)
         las2 = set_curve_mnemonic(las1, meta_alias_config)
