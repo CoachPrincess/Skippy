@@ -37,8 +37,13 @@ def load_wapims_data():
 
 
 if __name__ == "__main__":
+    output_dir = Path("C:/workplace/projects/skippy/outputs")
+    output_dir.mkdir(exist_ok=True, parents=True)
+
     logger = gdt.use_gdt_logging(
-        name="cygnet_skippy", log_dir="logs", use_excepthook=True
+        name="cygnet_skippy",
+        log_dir="C:/workplace/projects/skippy/outputs",
+        use_excepthook=True,
     )
 
     config_path = Path("configs/skippy_expert_config.json")
@@ -57,12 +62,10 @@ if __name__ == "__main__":
 
     # Construct and run Cygnet Process for each file
 
-    def concurrent_process(_input):
+    def concurrent_process(input_):
         """Perform Cynget using concurrent Futures."""
         skippy_process = cygnet.Process(
-            "Skippy",
-            input_=_input,
-            expert_config=expert_config,
+            "Skippy", input_=input_, expert_config=expert_config, output_dir=output_dir
         )
         # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)
@@ -73,7 +76,7 @@ if __name__ == "__main__":
         result = skippy_process.start()
         if "end" not in skippy_process.step_history:
             logger.info(
-                f'"{_input.name}" failed during: {list(skippy_process.step_history)[-1]}.'
+                f'"{input_.name}" failed during: {list(skippy_process.step_history)[-1]}.'
                 " Check Known Exceptions log file."
             )
         return result
