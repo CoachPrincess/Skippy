@@ -7,7 +7,7 @@ Skippy harmonises downhole petrophysical logging data.
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("cygnet_skippy")
+    __version__ = version("skippy")
 except PackageNotFoundError:
     pass
 
