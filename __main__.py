@@ -57,8 +57,9 @@ if __name__ == "__main__":
 
     # define Steps
     step_0 = skippy.SafeReadLas("Step_0_File_Validation", save=True)
-    step_1 = skippy.HarmoniseCurves("Step_1_MetaDataValidation", save=True)
-    step_2 = skippy.MergeCurves("Step_2_CurveMerging", save=True)
+    step_1 = skippy.HarmoniseParams("Step_1_HarmoniseParams", save=True)
+    step_2 = skippy.HarmoniseCurves("Step_2_MetaDataValidation", save=True)
+    step_3 = skippy.MergeCurves("Step_3_CurveMerging", save=True)
 
     # Construct and run Cygnet Process for each file
 
@@ -71,6 +72,7 @@ if __name__ == "__main__":
         skippy_process.addstep(step=step_0)
         skippy_process.addstep(step=step_1)
         skippy_process.addstep(step=step_2)
+        skippy_process.addstep(step=step_3)
 
         # Run Process
         result = skippy_process.start()

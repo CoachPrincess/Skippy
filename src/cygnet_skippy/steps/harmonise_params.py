@@ -7,12 +7,14 @@ from typing import Any
 
 import geo_digital_tools as gdt
 import lasio
+import pandas as pd
 from geo_digital_tools.cygnet import Step
 
 from cygnet_skippy.steps.common import save_las
 
 logger = logging.getLogger(f"{__name__}")
 
+temp_ = "temp_"
 
 # def configure_params(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
 #     """Drop unconfigured parameters and rename remaining to their preferred alias.
@@ -100,10 +102,9 @@ logger = logging.getLogger(f"{__name__}")
 #     return las
 
 
-def configure_headers(
+def prepare_headers(
     las: lasio.LASFile,
     cfg: dict,
-    temp_: str = "temp_",  # Note 5 char len is hardcoded for temp_ removal.
 ) -> lasio.LASFile:
     """Set up the configured ~V, ~W and ~P headers with units and descriptions.
 
@@ -116,9 +117,11 @@ def configure_headers(
     Args:
         las: Lasfile, generally at the earliest processing Step.
         cfg: Expert config containing all config sections
-        temp_: String to use as mnemonic placeholder.
-            NOTE: If a las file is written, it will be converted to UPPERCASE when re-read.
+
+    NOTE: If a las file is written out, it will be converted to UPPERCASE when
+     re-read. (i.e. file will contain temp_, read-in as TEMP_)
     """
+
     for section, mnemonics in cfg["Sections"].items():
         if section == "Curve_alias":
             continue  # Curves are handled in a separate step.
@@ -128,51 +131,110 @@ def configure_headers(
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
             temp_section.value = prior_value
             temp_section.unit = cfg["Units"].get(mnemonic, "")
-            temp_section.descr = cfg["Descriptions"].get(mnemonic, "")
-
-            if prior_value:  # Item no longer required
-                del las.sections[section][mnemonic]
-                temp_section.mnemonic = mnemonic
+            temp_section.descr = (
+                cfg["Descriptions"].get(mnemonic, "")
+                + f' [Original: unit="{las.sections[section].get(mnemonic).unit}",'
+                + f' descr="{las.sections[section].get(mnemonic).descr}"]'
+            )
 
     # DLM is handled by lasio in a generally useful way, but can break things here.
     try:
         las.version[f"temp_DLM"].value = "SPACE"
         las.version[f"temp_DLM"].mnemonic = "DLM"
-    except KeyError:  # DLM wasn't included in input las. Explicitly include it.
+    except KeyError:  # DLM wasn't present in input las. Lasio will include it.
         pass
 
     las.write("test_output.LAS")
     return las
 
 
-def populate_values(las: lasio.LASFile, cfg: dict) -> None:
-    """Find suitable values to fill empty items in las.
+def populate_values(
+    las: lasio.LASFile,
+    cfg: dict,
+    db_df: pd.DataFrame | None = None,
+) -> None:
+    """Find suitable values to fill temporary items in las.
 
-    This function iterates through the now populated las file (after
-    configure_headers()) and moves the most suitable values into the item.
+    Args:
+    las: Las file being processed.
+    cfg: config.
+    db_df: Dataframe containing database values to search to fill values. Column names
+            match the mnemonic to fill, this is configured in the database_config.json
+            ["statement_configs"]["mnemonics"]["eg_table_name"] section.
 
-    Use las.params[:] if you are going to delete params while iterating.
+    This function iterates through the now structured las file (after
+    prepare_headers()) and inserts the most suitable value into the item.
 
-    NOTE: lowercase temp_ means file hasn't been written out since configure_headers.
+    If a db_df pd.DataFrame is provided, columns with the same name as the
+    mnemonics will be used to search for values.
+
+    NOTE: Use las.params[:] if you are going to delete params while iterating.
+    NOTE: LAS files may have WELL items in PARAMETERS and vice-versa. We must search both.
+    NOTE: if "temp_" is UPPERCASE in LASfile obj, it means the file has been
+     written out and re-read since prepare_headers() while retaining temp_ headers.
+     This is unexpected.
     """
-    for las_item in las.params[::-1]:  # Reverse so we consume the temp_ items first
-        if "temp_" in las_item.mnemonic:
-            las_item.value = _populate_value(las, las_item, cfg)
-            las_item.mnemonic = las_item.mnemonic[5:]  # trim "temp_" off.
-        else:
-            del las_item
+    sections = ["Well", "Parameters"]
+    for section in sections:
+        for h in las.sections[section][::-1]:  # Reverse consumes the temp_ items first
+            if temp_ in h.mnemonic:
+                og_mnemonic = h.mnemonic[len(temp_) :]
+                if h.value != "":
+                    # Keep value from prepare_headers()
+                    h.mnemonic = og_mnemonic
+                    del las.sections[section][h.mnemonic]  # Delete original
+
+                elif db_df is not None and og_mnemonic in db_df:
+                    # Get header values from a Database. mnemonics must be configured in db_cfg.
+                    h.value = _populate_value_from_database(las, h, cfg, db_df)
+
+                else:
+                    # Hope value can be inferred from an aliased parameter
+                    h.value = _populate_value_from_alias(las, h, cfg["Param_alias"])
+
+                if h.value == "":
+                    logger.info(
+                        f"KnownException: Could not determine value for {og_mnemonic}."
+                    )
+
+                h.mnemonic = og_mnemonic  # Remove temp_ mark from header
+
+            else:  # TODO This is where we will delete unconfigured items.
+                del las.sections[section][h.mnemonic]
 
 
-def _populate_value(las: lasio.LASFile, las_item: lasio.HeaderItem, cfg: dict) -> Any:
+def _populate_value_from_database(
+    las: lasio.LASFile,
+    las_item: lasio.HeaderItem,
+    cfg: dict,
+    database_config: dict,
+):
+    """Find value in central database to populate (overwriting) HeaderItem."""
+    raise NotImplementedError
+
+
+def _populate_value_from_alias(
+    las: lasio.LASFile,
+    las_item: lasio.HeaderItem,
+    cfg: dict,
+):
+    """Populate a given valueless HeaderItem.
+
+    Args:
+        las: Las file being processed.
+        las_item: Header being processed, where a value was not already associated.
+    """
+    sections = ["Well", "Parameter"]  # Need to search both sections for these headers
     alias_count = 0
-    for alias in cfg[las_item.mnemonic[5:]]:
-        if alias in las.params:
-            las_item.value = las.params[alias].value
-            alias_count += 1
-            if alias_count > 1:
-                raise NotImplementedError(
-                    f"Multiple alias options found for {alias}, requires SME config."
-                )
+    for alias in cfg[las_item.mnemonic[len(temp_) :]]:
+        for section in sections:
+            if alias in las.sections[section]:
+                las_item.value = las.sections[section][alias].value
+                alias_count += 1
+                if alias_count > 1:
+                    raise NotImplementedError(
+                        f"Multiple alias options found for {alias}, requires SME config."
+                    )
     return las_item.value
 
 
@@ -208,8 +270,9 @@ class HarmoniseParams(Step):
     def run(self):
         """Assert expert configured standards on the Parameter section of a LAS file."""
         config = self.global_cfg["expert_config"]
-        output = configure_headers(self.input_, config)
-        self.output = apply_descriptions(output, config)
+        db_df = self.global_cfg.get("database_df", None)
+        output = prepare_headers(self.input_, config)
+        self.output = populate_values(output, config, db_df)
 
         return self.output
 
@@ -226,7 +289,5 @@ if __name__ == "__main__":
     cfg_p = Path(r"configs\skippy_expert_config.json")
     cfg = json.loads(cfg_p.read_text())
 
-    las = configure_headers(las, cfg)
+    las = prepare_headers(las, cfg)
     # output = apply_descriptions(las, descr_cfg)
-
-    print("Done")
