@@ -1,0 +1,56 @@
+{
+    "sqlalchemy": {
+        "sqlalchemy.url": "mssql+pyodbc://?driver=ODBC+Driver+17+for+SQL+Server",
+        "sqlalchemy.echo": "False"
+    },
+    "statement_configs": {
+        "selection": {
+            "Table1": [
+                "COMP_name",
+                "WELL_name",
+                "FLD_name",
+                "LOC_name",
+                "PROV_name",
+                "STAT_name",
+                "DATE_name",
+                "UWI_name",
+                "UBI_name",
+                "BOREHOLE_name",
+                "LATI_name",
+                "LONG_name",
+                "EGL_name",
+                "WDEP_name",
+                "PD_name",
+                "GDAT_name"
+            ],
+            "Table2": [
+                "TD_name"
+            ]
+        },
+        "mnemonics": {
+            "Table1": {
+                "COMP_name": "COMP",
+                "WELL_name": "WELL",
+                "FLD_name": "FLD",
+                "LOC_name": "LOC",
+                "PROV_name": "PROV",
+                "STAT_name": "STAT",
+                "DATE_name": "DATE",
+                "UWI_name": "UWI",
+                "UBI_name": "UBI",
+                "BOREHOLE_name": "BOREHOLE",
+                "LATI_name": "LATI",
+                "LONG_name": "LONG",
+                "EGL_name": "EGL",
+                "WDEP_name": "WDEP",
+                "PD_name": "PD",
+                "GDAT_name": "GDAT"
+            },
+            "Table2": [
+                {
+                    "TD_name": "TD"
+                }
+            ]
+        }
+    }
+}

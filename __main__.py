@@ -46,14 +46,22 @@ if __name__ == "__main__":
         use_excepthook=True,
     )
 
-    config_path = Path("configs/skippy_expert_config.json")
-    expert_config = json.loads(config_path.read_text())
+    sme_config_path = Path("configs/skippy_expert_config.json")
+    sme_config = json.loads(sme_config_path.read_text())
+    db_cfg_path = Path("configs/gdt_wapims_view_wells.json")
+    db_config = json.loads(db_cfg_path.read_text())
     data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
     data_files = list(data_path.rglob("*.las"))[:]
     data_file_batches = itertools.batched(data_files, 1024)
 
     # load data from wapims
-    # wapims_metadata_df, wapims_survey_df = load_wapims_data()
+    wapims_engine, wapims_metadata = gdt.connect(db_cfg_path)
+    wapims_stmt = gdt.load_statement(db_cfg_path, wapims_engine, wapims_metadata)
+    wapims_df = gdt.select(
+        wapims_engine,
+        wapims_stmt,
+        mnemonics=db_config["statement_configs"]["mnemonics"]["VIEW_Wells"],
+    )
 
     # define Steps
     step_0 = skippy.SafeReadLas("Step_0_File_Validation", save=True)
@@ -66,7 +74,11 @@ if __name__ == "__main__":
     def concurrent_process(input_):
         """Perform Cynget using concurrent Futures."""
         skippy_process = cygnet.Process(
-            "Skippy", input_=input_, expert_config=expert_config, output_dir=output_dir
+            "Skippy",
+            input_=input_,
+            expert_config=sme_config,
+            output_dir=output_dir,
+            database_df=wapims_df,
         )
         # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)
