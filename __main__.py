@@ -20,22 +20,6 @@ from tqdm import tqdm
 import cygnet_skippy as skippy
 
 
-def load_wapims_data():
-    wapims_engine, wapims_metadata = gdt.connect(
-        Path("configs/gdt_wapims_metadata.json")
-    )
-    wapims_meta_stmt = gdt.load_statement(
-        Path("configs/gdt_wapims_metadata.json"), wapims_engine, wapims_metadata
-    )
-    wapims_survey_stmt = gdt.load_statement(
-        Path("configs/gdt_wapims_survey.json"), wapims_engine, wapims_metadata
-    )
-
-    wapims_metadata_df = gdt.select(wapims_engine, wapims_meta_stmt)
-    wapims_survey_df = gdt.select(wapims_engine, wapims_survey_stmt)
-    return wapims_metadata_df, wapims_survey_df
-
-
 if __name__ == "__main__":
     output_dir = Path("C:/workplace/projects/skippy/outputs")
     output_dir.mkdir(exist_ok=True, parents=True)

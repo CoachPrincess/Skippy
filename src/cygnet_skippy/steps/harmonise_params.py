@@ -144,7 +144,6 @@ def prepare_headers(
     except KeyError:  # DLM wasn't present in input las. Lasio will include it.
         pass
 
-    las.write("test_output.LAS")
     return las
 
 

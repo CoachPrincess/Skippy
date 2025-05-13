@@ -24,9 +24,9 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict):
 
         with Path(new_name[8:]).open("a") as f:
             f.write(
-                "# This LAS file was harmonised by GSWA's Skippy tool.\n"
+                "#\nThis LAS file was harmonised by the Geological Survey of Western Australia's Skippy tool.\n"
                 f"# Skippy version: {skippy.__version__}\n"
-                f"# UTC processed: {datetime.datetime.now(datetime.timezone.utc)}"
+                f"# Processed at UTC: {datetime.datetime.now(datetime.timezone.utc)}"
             )
 
         logger.debug(f'Saved "{new_name}"')
