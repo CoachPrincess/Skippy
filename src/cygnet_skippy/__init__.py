@@ -15,10 +15,13 @@ from cygnet_skippy.steps.harmonise_curves import HarmoniseCurves
 from cygnet_skippy.steps.harmonise_params import HarmoniseParams
 from cygnet_skippy.steps.las_formatting import SafeReadLas
 from cygnet_skippy.steps.merge_curves import MergeCurves
+from cygnet_skippy.steps.desurvey import DeSurvey
+
 
 __all__ = [
     "HarmoniseCurves",
     "HarmoniseParams",
     "SafeReadLas",
     "MergeCurves",
+    "DeSurvey",
 ]
