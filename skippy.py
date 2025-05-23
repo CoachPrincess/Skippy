@@ -48,12 +48,14 @@ if __name__ == "__main__":
     data_file_batches = itertools.batched(data_files, 1024)
 
     # load data from wapims
-    # wapims_metadata_df, wapims_survey_df = load_wapims_data()
+    wapims_metadata_df, wapims_survey_df = load_wapims_data()
 
     # define Steps
     step_0 = skippy.SafeReadLas("Step_0_File_Validation", save=True)
     step_1 = skippy.MetaDataCorrection("Step_1_MetaDataValidation", save=True)
     step_2 = skippy.MergeCurves("Step_2_CurveMerging", save=True)
+    step_3 = skippy.DeSurvey("Step_3_Desurvey", save=True)
+    step_4 = skippy.WritetoDatabase("Step_4_DB_Load")
 
     # Construct and run Cygnet Process for each file
 
@@ -62,13 +64,16 @@ if __name__ == "__main__":
         skippy_process = cygnet.Process(
             "Skippy",
             input_=_input,
-            expert_config=expert_config,
+            expert_config = expert_config,
+            survey_df = wapims_survey_df,
+            metadata_df = wapims_metadata_df,
         )
         # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)
         skippy_process.addstep(step=step_1)
         skippy_process.addstep(step=step_2)
-
+        skippy_process.addstep(step=step_3)
+        skippy_process.addstep(step=step_4)
         # Run Process
         result = skippy_process.start()
 
