@@ -39,6 +39,7 @@ if __name__ == "__main__":
     data_file_batches = itertools.batched(data_files, 1024)
 
     # load data from wapims
+    wapims_metadata_df, wapims_survey_df = load_wapims_data()  # TODO check what was in metadatadf
     wapims_engine, wapims_metadata = gdt.connect(db_cfg_path)
     wapims_stmt = gdt.load_statement(db_cfg_path, wapims_engine, wapims_metadata)
     wapims_df = gdt.select(
@@ -55,6 +56,8 @@ if __name__ == "__main__":
     step_1 = skippy.HarmoniseParams("Step_1_HarmoniseParams", save=True)
     step_2 = skippy.HarmoniseCurves("Step_2_MetaDataValidation", save=True)
     step_3 = skippy.MergeCurves("Step_3_CurveMerging", save=True)
+    step_4 = skippy.DeSurvey("Step_5_Desurvey", save=True)
+    step_5 = skippy.WritetoDatabase("Step_5_DB_Load")
 
     # Construct and run Cygnet Process for each file
 
@@ -66,12 +69,17 @@ if __name__ == "__main__":
             expert_config=sme_config,
             output_dir=output_dir,
             database_df=wapims_df,
+            survey_df = wapims_survey_df,
+            metadata_df = wapims_metadata_df,
+
         )
         # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)
         skippy_process.addstep(step=step_1)
         skippy_process.addstep(step=step_2)
         skippy_process.addstep(step=step_3)
+        skippy_process.addstep(step=step_4)
+        skippy_process.addstep(step=step_5)
 
         # Run Process
         result = skippy_process.start()
