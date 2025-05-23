@@ -88,7 +88,10 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
             selected_col = las_df[indexed_curves[0]]
             final_columns.append(selected_col)
         else:
-            break  # It's a curve alias that is irrelevant here.
+            # NOTE break is wrong here as it causes a bug
+            # TODO raise bug card detailing this @luke plz remind my current headspace is . . . . dynamic
+            # FIXME in effect as soon as this condition is met all subsequent columns are skipped = bad
+            pass  # It's a curve alias that is irrelevant here.
 
     result_df = pd.concat(final_columns, axis=1)
     result_df.set_index(index_name, inplace=True)
