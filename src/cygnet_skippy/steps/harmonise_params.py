@@ -228,7 +228,7 @@ def _match_in_database(
         matched_value: str = las.header["Well"][f"{temp_}{match_term}"].value
         if matched_value:
             # Apply string normalisation that database uses
-            matched_value = matched_value.replace("-", " ")
+            matched_value = str(matched_value).replace("-", " ")
             break
 
     match_items = db_df[db_df[match_term] == matched_value]
