@@ -182,7 +182,7 @@ def populate_values(
         # Find the matching record in the database for this LAS file
         db_item = _match_in_database(las, db_df)
 
-    sections = ["Well", "Parameter"]
+    sections = ["Version", "Well", "Parameter"]
     for section in sections:
         for h in las.sections[section][::-1]:  # Reverse consumes the temp_ items first
             if temp_ in h.mnemonic:
