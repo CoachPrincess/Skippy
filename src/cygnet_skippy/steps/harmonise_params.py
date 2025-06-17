@@ -275,6 +275,7 @@ def _populate_value_from_alias(
         las: Las file being processed.
         mnemonic: original mnemonic to check in prepared headers.
     """
+    sections = ["Well", "Parameter"]  # Las file may have these params in either section
     if mnemonic in [
         "CNTY",
         "CTRY",
@@ -288,15 +289,13 @@ def _populate_value_from_alias(
         "DATUM",
     ]:
         return "NOTCONFIGURED"
+    mnemonic_aliases = cfg[mnemonic]
+    for alias in mnemonic_aliases:
         for section in sections:
             if alias in las.sections[section]:
-                las_item.value = las.sections[section][alias].value
-                alias_count += 1
-                if alias_count > 1:
-                    raise NotImplementedError(
-                        f"Multiple alias options found for {alias}, requires SME config."
-                    )
-    return las_item.value
+                value = las.sections[section][alias].value
+                return value
+    return "NOTFOUND"
 
 
 class HarmoniseParams(Step):
