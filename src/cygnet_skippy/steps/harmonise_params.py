@@ -12,7 +12,7 @@ from geo_digital_tools.cygnet import Step
 
 from cygnet_skippy.steps.common import save_las
 
-logger = logging.getLogger(f"{__name__}")
+logger = logging.getLogger(__name__)
 
 temp_ = "temp_"
 
@@ -319,7 +319,7 @@ class HarmoniseParams(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            logger.warning(
+            self.logger.warning(
                 "%s did not pass input checks [%s] for file %s",
                 type(self).__name__,
                 check,
