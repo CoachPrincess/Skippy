@@ -44,8 +44,11 @@ if __name__ == "__main__":
     wapims_df = gdt.select(
         wapims_engine,
         wapims_stmt,
-        mnemonics=db_config["statement_configs"]["mnemonics"]["VIEW_Wells"],
+        mnemonics=db_config["statement_configs"]["mnemonics"],
     )
+    # TODO add these from a config file
+    wapims_df = wapims_df.assign(**{"YCOORD": "", "XCOORD": ""})
+    wapims_df.columns
 
     # define Steps
     step_0 = skippy.SafeReadLas("Step_0_File_Validation", save=True)
