@@ -133,8 +133,12 @@ def prepare_headers(
             temp_section.unit = cfg["Units"].get(mnemonic, "")
             temp_section.descr = (
                 cfg["Descriptions"].get(mnemonic, "")
-                + f' [Original: unit="{las.sections[section].get(mnemonic).unit}",'
-                + f' descr="{las.sections[section].get(mnemonic).descr}"]'
+                + f" [Originally: "
+                + f'"{mnemonic}.{las.sections[section].get(mnemonic).unit}'
+                + f':{las.sections[section].get(mnemonic).descr}"]'
+                # + f' mnemonic="{mnemonic}",'
+                # + f' unit="{las.sections[section].get(mnemonic).unit}",'
+                # + f' descr="{las.sections[section].get(mnemonic).descr}"]'
             )
 
     # DLM is handled by lasio in a generally useful way, but can break things here.
