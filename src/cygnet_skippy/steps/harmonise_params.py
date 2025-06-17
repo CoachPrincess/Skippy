@@ -186,31 +186,34 @@ def populate_values(
     for section in sections:
         for h in las.sections[section][::-1]:  # Reverse consumes the temp_ items first
             if temp_ in h.mnemonic:
+                temp_mnemonic = h.mnemonic
                 og_mnemonic = h.mnemonic[len(temp_) :]
                 if h.value != "":
-                    # Keep value from prepare_headers()
-                    h.mnemonic = og_mnemonic
-                    del las.sections[section][h.mnemonic]  # Delete original
+                    # Keep value copied over in prepare_headers()
+                    pass
 
                 elif db_df is not None and og_mnemonic in db_df:
-                    # Get header values from a Database. mnemonics must be configured in db_cfg.
-                    h.value = _populate_value_from_database(h, db_item)
-                    if h.value is None:  # Catch empty series for no match
-                        h.value = ""
+                    # Get header values from a Database. Mnemonics must be configured in db_cfg.
+                    h.value = _populate_value_from_database(og_mnemonic, db_item)
 
                 else:
                     # Hope value can be inferred from an aliased parameter
-                    h.value = _populate_value_from_alias(las, h, cfg["Param_alias"])
+                    h.value = _populate_value_from_alias(
+                        og_mnemonic, las, cfg["Param_alias"]
+                    )
 
-                if h.value == "":
+                h.mnemonic = og_mnemonic  # Rename temp to original
+                # del las.sections[section][temp_mnemonic]  # Delete temp
+
+                if h.value == "NOTFOUND":
                     logger.info(
                         f"KnownException: Could not determine value for {og_mnemonic}."
                     )
 
-                h.mnemonic = og_mnemonic  # Remove temp_ mark from header
-
-            else:  # Remove the no-longer needed original mnemonics - this will ensure correct ordering in las file
+            else:  # Remove the original mnemonics - this will ensure correct ordering in las file
                 del las.sections[section][h.mnemonic]
+
+    return las
 
 
 def _match_in_database(
@@ -239,7 +242,7 @@ def _match_in_database(
     return match_items.iloc[0]
 
 
-def _populate_value_from_database(las_item: lasio.HeaderItem, db_item: pd.Series):
+def _populate_value_from_database(mnemonic: lasio.HeaderItem, db_item: pd.Series):
     """Find value in pre-matched database entry to populate (overwriting) HeaderItem.
 
     Args:
@@ -252,21 +255,25 @@ def _populate_value_from_database(las_item: lasio.HeaderItem, db_item: pd.Series
     The current match logic is prototype / proof of concept and needs improving.
     """
     if db_item.empty:
-        return ""
+        return "NOTFOUND"
     else:
-        return db_item[las_item.mnemonic[len(temp_) :]]
+        return db_item[mnemonic]
 
 
 def _populate_value_from_alias(
+    mnemonic: str,
     las: lasio.LASFile,
-    las_item: lasio.HeaderItem,
     cfg: dict,
 ):
-    """Populate a given valueless HeaderItem.
+    """Populate a given valueless las_item using the alias look-up table in cfg.
+
+    The alias LUT (Sections.Param_alias.{mnemonic}.{alias}) is ordered by importance,
+    with earlier params being more deisred to be filled. Redundant aliases within a
+    mnemonic may be captured in lower ranked mnemonics.
 
     Args:
         las: Las file being processed.
-        las_item: Header being processed, where a value was not already associated.
+        mnemonic: original mnemonic to check in prepared headers.
     """
     sections = ["Well", "Parameter"]  # Need to search both sections for these headers
     alias_count = 0
