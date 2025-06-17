@@ -275,9 +275,19 @@ def _populate_value_from_alias(
         las: Las file being processed.
         mnemonic: original mnemonic to check in prepared headers.
     """
-    sections = ["Well", "Parameter"]  # Need to search both sections for these headers
-    alias_count = 0
-    for alias in cfg[las_item.mnemonic[len(temp_) :]]:
+    if mnemonic in [
+        "CNTY",
+        "CTRY",
+        "API",
+        "XCOORD",
+        "YCOORD",
+        "TD",
+        "EDF",
+        "EKB",
+        "ERT",
+        "DATUM",
+    ]:
+        return "NOTCONFIGURED"
         for section in sections:
             if alias in las.sections[section]:
                 las_item.value = las.sections[section][alias].value
