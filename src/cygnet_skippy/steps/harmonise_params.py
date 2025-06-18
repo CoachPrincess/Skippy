@@ -1,6 +1,7 @@
 """Harmonise the parameter section of a LAS file."""
 
 import itertools
+import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -131,15 +132,14 @@ def prepare_headers(
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
             temp_section.value = prior_value
             temp_section.unit = cfg["Units"].get(mnemonic, "")
-            temp_section.descr = (
-                cfg["Descriptions"].get(mnemonic, "")
-                + f" [Originally: "
-                + f'"{mnemonic}.{las.sections[section].get(mnemonic).unit}'
-                + f':{las.sections[section].get(mnemonic).descr}"]'
-                # + f' mnemonic="{mnemonic}",'
-                # + f' unit="{las.sections[section].get(mnemonic).unit}",'
-                # + f' descr="{las.sections[section].get(mnemonic).descr}"]'
+            temp_section.descr = json.dumps(
+                dict(
+                    unit=las.sections[section].get(mnemonic).unit,
+                    old_descr=las.sections[section].get(mnemonic).descr,
+                    new_descr=cfg["Descriptions"].get(mnemonic, "descr not cfg'd"),
+                )
             )
+            # We use this dictionary to rewrite a human-readable descr after further updates
 
     # DLM is handled by lasio in a generally useful way, but can break things here.
     try:
@@ -155,7 +155,7 @@ def populate_values(
     las: lasio.LASFile,
     cfg: dict,
     db_df: pd.DataFrame | None = None,
-) -> None:
+) -> lasio.LASFile:
     """Find suitable values to fill temporary items in las.
 
     Args:
@@ -187,27 +187,36 @@ def populate_values(
         for h in las.sections[section][::-1]:  # Reverse consumes the temp_ items first
             if temp_ in h.mnemonic:
                 temp_mnemonic = h.mnemonic
-                og_mnemonic = h.mnemonic[len(temp_) :]
-                if h.value != "":
-                    # Keep value copied over in prepare_headers()
-                    pass
+                old_mnemonic = h.mnemonic[len(temp_) :]
+                d = json.loads(h.descr)
 
-                elif db_df is not None and og_mnemonic in db_df:
+                if h.value != "":
+                    alias = old_mnemonic
+                    old_descr = d["old_descr"]
+                    value = h.value  # Use existing value, and clean up below
+
+                elif db_df is not None and old_mnemonic in db_df:
                     # Get header values from a Database. Mnemonics must be configured in db_cfg.
-                    h.value = _populate_value_from_database(og_mnemonic, db_item)
+                    alias, value, old_descr = _populate_value_from_database(
+                        old_mnemonic, db_item
+                    )
 
                 else:
                     # Hope value can be inferred from an aliased parameter
-                    h.value = _populate_value_from_alias(
-                        og_mnemonic, las, cfg["Param_alias"]
+                    alias, value, old_descr = _populate_value_from_alias(
+                        old_mnemonic, las, cfg["Param_alias"]
                     )
 
-                h.mnemonic = og_mnemonic  # Rename temp to original
-                # del las.sections[section][temp_mnemonic]  # Delete temp
+                h.mnemonic = old_mnemonic  # Rename temp to original
+                h.value = value
+                h.descr = (
+                    d["new_descr"]
+                    + f' # Originally "{alias} . {d["unit"]} : {old_descr}"'
+                )
 
                 if h.value == "NOTFOUND":
                     logger.info(
-                        f"KnownException: Could not determine value for {og_mnemonic}."
+                        f"KnownException: Could not determine value for {old_mnemonic}."
                     )
 
             else:  # Remove the original mnemonics - this will ensure correct ordering in las file
@@ -242,7 +251,9 @@ def _match_in_database(
     return match_items.iloc[0]
 
 
-def _populate_value_from_database(mnemonic: lasio.HeaderItem, db_item: pd.Series):
+def _populate_value_from_database(
+    mnemonic: lasio.HeaderItem, db_item: pd.Series
+) -> tuple[str, str, str]:
     """Find value in pre-matched database entry to populate (overwriting) HeaderItem.
 
     Args:
@@ -255,16 +266,20 @@ def _populate_value_from_database(mnemonic: lasio.HeaderItem, db_item: pd.Series
     The current match logic is prototype / proof of concept and needs improving.
     """
     if db_item.empty:
-        return "NOTFOUND"
+        return (
+            "",
+            "NOTFOUND",
+            "A harmonised value could not be found in the database.",
+        )
     else:
-        return db_item[mnemonic]
+        return (mnemonic, db_item[mnemonic], "Value populated from online database.")
 
 
 def _populate_value_from_alias(
     mnemonic: str,
     las: lasio.LASFile,
     cfg: dict,
-):
+) -> tuple[str, str]:
     """Populate a given valueless las_item using the alias look-up table in cfg.
 
     The alias LUT (Sections.Param_alias.{mnemonic}.{alias}) is ordered by importance,
@@ -288,14 +303,17 @@ def _populate_value_from_alias(
         "ERT",
         "DATUM",
     ]:
-        return "NOTCONFIGURED"
+        return ("", "NOTCONFIGURED", "Populating this mnemonic is not yet configured.")
     mnemonic_aliases = cfg[mnemonic]
     for alias in mnemonic_aliases:
         for section in sections:
             if alias in las.sections[section]:
-                value = las.sections[section][alias].value
-                return value
-    return "NOTFOUND"
+                return (
+                    alias,
+                    las.sections[section][alias].value,
+                    las.sections[section][alias].descr,
+                )
+    return ("", "NOTFOUND", "An aliased value could not be determined.")
 
 
 class HarmoniseParams(Step):
