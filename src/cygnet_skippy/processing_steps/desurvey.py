@@ -11,7 +11,7 @@ from geo_digital_tools.cygnet import Step
 
 from cygnet_skippy.processing_steps.common import save_las
 
-logger = logging.getLogger(f"{__name__}")
+logger = logging.getLogger(__name__)
 
 
 def calculate_path(input_: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile:

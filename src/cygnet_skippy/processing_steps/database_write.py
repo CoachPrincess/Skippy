@@ -9,7 +9,7 @@ import sqlite3
 import lasio
 from geo_digital_tools.cygnet import Step
 
-logger = logging.getLogger(f"{__name__}")
+logger = logging.getLogger(__name__)
 
 class WritetoDatabase(Step):
     """Read LAS files while handling file errors."""
