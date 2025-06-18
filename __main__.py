@@ -35,7 +35,7 @@ if __name__ == "__main__":
     db_cfg_path = Path("configs/gdt_wapims_view_wells.json")
     db_config = json.loads(db_cfg_path.read_text())
     data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
-    data_files = list(data_path.rglob("*.las"))[:]
+    data_files = list(data_path.rglob("*.las"))
     data_file_batches = itertools.batched(data_files, 1024)
 
     # load data from wapims
@@ -77,8 +77,9 @@ if __name__ == "__main__":
         result = skippy_process.start()
         if "end" not in skippy_process.step_history:
             logger.info(
-                f'"{input_.name}" failed during: {list(skippy_process.step_history)[-1]}.'
-                " Check Known Exceptions log file."
+                f'"{input_.name}" failed during:'
+                f" {list(skippy_process.step_history)[-1]}."
+                " Check KnownException log file."
             )
         return result
         # tqdm.write(str(result))
