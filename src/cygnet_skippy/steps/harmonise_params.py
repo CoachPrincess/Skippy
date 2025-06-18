@@ -266,6 +266,7 @@ def _populate_value_from_database(
     The current match logic is prototype / proof of concept and needs improving.
     """
     if db_item.empty:
+        logger.info("KnownException: No match in Database")
         return (
             "",
             "NOTFOUND",
@@ -279,7 +280,7 @@ def _populate_value_from_alias(
     mnemonic: str,
     las: lasio.LASFile,
     cfg: dict,
-) -> tuple[str, str]:
+) -> tuple[str, str, str]:
     """Populate a given valueless las_item using the alias look-up table in cfg.
 
     The alias LUT (Sections.Param_alias.{mnemonic}.{alias}) is ordered by importance,
