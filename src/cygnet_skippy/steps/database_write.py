@@ -11,6 +11,7 @@ from geo_digital_tools.cygnet import Step
 
 logger = logging.getLogger(__name__)
 
+
 class WritetoDatabase(Step):
     """Read LAS files while handling file errors."""
 
@@ -37,13 +38,14 @@ class WritetoDatabase(Step):
     def run(self) -> lasio.LASFile | None:
         """Read a LAS file and log any errors."""
         # NOTE this is lazy should be somthing defined in the parent script
-        db_loc = Path(os.getcwd())+ Path("Skippy.sqlite")
+        db_loc = Path(os.getcwd()) + Path("Skippy.sqlite")
         try:
             write = self.input_.df()
-            write = write[["GR", "X_LOC","Y_LOC","Z_LOC"]]
-            write_df_to_sqlite(write,db_loc,'gamma')
+            write = write[["GR", "X_LOC", "Y_LOC", "Z_LOC"]]
+            write_df_to_sqlite(write, db_loc, "gamma")
         except:
             pass
+
 
 def write_df_to_sqlite(df, db_path, table_name, if_exists="append", index=False):
     """

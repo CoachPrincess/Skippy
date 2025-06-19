@@ -39,7 +39,9 @@ if __name__ == "__main__":
     data_file_batches = itertools.batched(data_files, 1024)
 
     # load data from wapims
-    wapims_metadata_df, wapims_survey_df = load_wapims_data()  # TODO check what was in metadatadf
+    wapims_metadata_df, wapims_survey_df = (
+        load_wapims_data()
+    )  # TODO check what was in metadatadf
     wapims_engine, wapims_metadata = gdt.connect(db_cfg_path)
     wapims_stmt = gdt.load_statement(db_cfg_path, wapims_engine, wapims_metadata)
     wapims_df = gdt.select(
@@ -69,9 +71,8 @@ if __name__ == "__main__":
             expert_config=sme_config,
             output_dir=output_dir,
             database_df=wapims_df,
-            survey_df = wapims_survey_df,
-            metadata_df = wapims_metadata_df,
-
+            survey_df=wapims_survey_df,
+            metadata_df=wapims_metadata_df,
         )
         # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)

@@ -38,18 +38,20 @@ def calculate_path(input_: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASF
     out = out.to_tvdss(
         datum_elevation=0
     )  # NOTE is this datum elevation available somwhere?
-    resampled = out.resample(las_depths,)
-    
+    resampled = out.resample(
+        las_depths,
+    )
+
     x = resampled.northing
     y = resampled.easting
     z = resampled.depth
-    #FIXME this is a lazy way to ensure that the arrays are the same lenght
-    if len(x)!=num_depths:
-        x = np.pad(x,(0,num_depths),constant_values=np.nan)
-    if len(y)!=num_depths:
-        y = np.pad(y,(0,num_depths),constant_values=np.nan)
-    if len(z)!=num_depths:
-        z = np.pad(z,(0,num_depths),constant_values=np.nan)
+    # FIXME this is a lazy way to ensure that the arrays are the same lenght
+    if len(x) != num_depths:
+        x = np.pad(x, (0, num_depths), constant_values=np.nan)
+    if len(y) != num_depths:
+        y = np.pad(y, (0, num_depths), constant_values=np.nan)
+    if len(z) != num_depths:
+        z = np.pad(z, (0, num_depths), constant_values=np.nan)
 
     # extract the arrays of the x,y,z coords and add them to the curves section
     input_.append_curve(
@@ -80,7 +82,7 @@ class DeSurvey(Step):
     def canhandle(self, input_, global_cfg: dict) -> bool:
         """Desurvey requires a LAS file, 'survey_df' config key, and for there to be values in survey_df associated with the lasobject."""
         # TODO confirm behaviour if file UWI empty
-        uwi_from_file = 'qwertyuiopasdfghjklzxcvbnm'
+        uwi_from_file = "qwertyuiopasdfghjklzxcvbnm"
         try:
             uwi_from_file = input_.well.UWI.value
             las_check = True
@@ -104,7 +106,7 @@ class DeSurvey(Step):
             "Config is valid": "survey_df" in global_cfg.keys()
             and isinstance(global_cfg["survey_df"], pd.DataFrame),
             "Survey data exists": len(well_survey_df) > 0,
-            "Las has Ids": las_check
+            "Las has Ids": las_check,
         }
 
         if all(check.values()):
