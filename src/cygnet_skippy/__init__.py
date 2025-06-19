@@ -1,20 +1,30 @@
-"""Cygnet: Skippy.
+"""The Skippy Cygnet.
 
-GSWA Cygnets are tools for Harmonising geoscience datasets. Skippy harmonises downhole petrophysical logging data.
+GSWA Cygnets are tools for Harmonising geoscience datasets.
+Skippy harmonises downhole petrophysical logging data.
 """
 
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("cygnet_skippy")
+    __version__ = version("skippy")
 except PackageNotFoundError:
-    # package is not installed
     pass
 
-from cygnet_skippy.processing_steps.curve_merging import MergeCurves
-from cygnet_skippy.processing_steps.las_formatting import SafeReadLas
-from cygnet_skippy.processing_steps.metadata_correction import MetaDataCorrection
+
+from cygnet_skippy.steps.harmonise_curves import HarmoniseCurves
+from cygnet_skippy.steps.harmonise_params import HarmoniseParams
+from cygnet_skippy.steps.las_formatting import SafeReadLas
+from cygnet_skippy.steps.merge_curves import MergeCurves
 from cygnet_skippy.processing_steps.desurvey import DeSurvey
 from cygnet_skippy.processing_steps.database_write import WritetoDatabase
 
-__all__ = ["SafeReadLas", "MetaDataCorrection", "MergeCurves","DeSurvey","WritetoDatabase"]
+
+__all__ = [
+    "HarmoniseCurves",
+    "HarmoniseParams",
+    "SafeReadLas",
+    "MergeCurves",
+    "DeSurvey",
+    "WritetoDatabase",
+]

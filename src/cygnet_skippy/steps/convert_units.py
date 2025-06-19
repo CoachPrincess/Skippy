@@ -1,0 +1,151 @@
+"""Functions to convert units and coordinate systems."""
+
+import logging
+import re
+
+import utm
+
+logger = logging.getLogger(__name__)
+
+
+def harmonise_coords(
+    input_latlon: tuple[str] = None,
+    input_utm: tuple[str, str, str] = None,
+    northern=False,
+) -> tuple[tuple[str]]:
+    """Clean all coordinates and validate existing. Written for S Hemisphere.
+
+    Calculates UTM from wgs84 and wgs84 from UTM. If both exist, validate they
+    are within a tolerance (TODO).
+    Best effort in pre-cleaning values for calculation.
+
+    Args:
+        input_latlon: lat/lon
+        input_utm: E/N/Zone
+        northern: True if assuming input from Northern Hemisphere
+
+    Returns:
+        coord_latlon: lat/lon to 6 decimal places.
+        coord_utm: UTM E/N/Zone to 2 decimal places.
+    """
+    if input_latlon is None and input_utm is None:
+        raise ValueError("Must specify at least one of the input coordinate options.")
+
+    def _dms_to_decimal(dms: str) -> float | None:
+        """Extract 3 int or decimal numbers with arbitrary character seps."""
+        reg = re.compile(r"(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?)")
+        match = reg.search(dms)
+        try:
+            d, m, s = match.groups()
+        except ValueError:
+            logger.info("KnownError: Invalid dms coords found for %s.", dms)
+            return None
+        return float(d) + float(m) / 60 + float(s) / (60 * 60)
+
+    if input_latlon is not None:
+        try:  # TODO better check for Decimal degrees vs DMS.
+            lat, lon = input_latlon
+            lat = float(lat)
+            lon = float(lon)
+        except ValueError:
+            lat = _dms_to_decimal(input_latlon[0])
+            lon = _dms_to_decimal(input_latlon[1])
+            if not northern:
+                lat *= -1  # Make Southern Hemisphere
+
+        coord_utm = utm.from_latlon(lat, lon)
+        coord_utm = (
+            (f"{coord_utm[0]:.2f}"),
+            (f"{coord_utm[1]:.2f}"),
+            (f"{coord_utm[2]} {coord_utm[3]}"),
+        )
+
+    if input_utm is not None:
+        reg = re.compile(r"(\d+\.\d+|\d+)")
+        e, n, z = input_utm
+        e = float(reg.findall(e)[0])
+        n = float(reg.findall(n)[0])
+        z = float(reg.findall(z)[0])
+        coord_latlon = utm.to_latlon(e, n, z, None, northern=northern)
+        coord_latlon = (f"{coord_latlon[0]:.6f}", f"{coord_latlon[1]:.6f}")
+
+    # TODO compare input and calculated coords to check UTM and latlon are close
+
+    output_latlon = coord_latlon or input_latlon  # Prefer harmonise values
+    output_utm = coord_utm or input_utm  # Fallback on input values "as-is"
+
+    return (output_latlon, output_utm)
+
+
+# # these are common units and their conversion factors
+# PERC = Unum.unit('%')
+# VV = Unum.unit('V/V',PERC*100)
+# GCM = Unum.unit('gcm',u.g/u.cm**3)
+# PPM = Unum.unit('ppm',PERC*10000)
+# FOOT = Unum.unit('foot', u.M*0.3048)
+# INCH = Unum.unit('inch', FOOT*12)
+# GAPI = Unum.unit('GAPI')
+# OHMM = Unum.unit('ohmm',u.ohm)
+# UMFT = Unum.unit('usft',u.ms/FOOT)
+
+# uNum_dict = {}
+# uNum_dict["m"]      = u.M
+# uNum_dict["in"]     = INCH
+# uNum_dict["g/cm"]   = GCM
+# uNum_dict["us/ft"]  = UMFT
+# uNum_dict["gapi"]   = None
+# uNum_dict["ppm"]    = PPM
+# uNum_dict["ohmm"]   = OHMM
+# uNum_dict["deg"]    = None
+# uNum_dict['v/v']    = VV
+# uNum_dict['mV']     = None
+# uNum_dict["B/E"]    = None
+# uNum_dict["%"]      = PERC
+
+# def find_source_unit(curve : las.CurveItem) -> Unum.unit:
+#     # distance family
+#     if curve.mnemonic in ["DEPTH","TVD","TVDSS","YLOC","XLOC","NORTHING","EASTING","CAL","BS"]:
+#         pass
+
+#     # percentage family
+#     elif curve.mnemonic in ["THOR","URAN","NEUT","SPOR","DPOR","POT"]:
+#         pass
+
+#     # cond v resisitivty
+#     elif curve.mnemonic in ["RESD","RESM","RESS"]:
+#         pass
+
+#     # non-convert family
+#     elif curve.mnemonic in ["DENS","DCOR","DTC","DTS","GR","INC","AZI","SP","PE"]:
+#         return None
+
+# def find_target_unit(curve_mnemonic : str, config : dict) -> Unum.unit:
+#     for k,v in config.items():
+#         if curve_mnemonic in v:
+#             target_unit = uNum_dict[k]
+#             return target_unit
+#     return None
+
+# def set_distance_units(array, s_unit, t_unit):
+#     source = s_unit * array
+#     converted = source.asUnit(t_unit)
+#     return converted.asNumber()
+
+# def correct_units(las_obj: las.LASFile, config: dict, save: bool = False):
+#     for curve in las_obj.curves():
+#         t_unit = find_target_unit(curve.mnemonic, config)
+#         s_unit = find_source_unit(curve)
+
+#         if None in [t_unit,s_unit]:
+#             KnownException('Unit Convert Failed')
+#             pass
+
+#         if None not in  [t_unit,s_unit]:
+#             # apply the conversion
+#             result = set_distance_units(curve.data,s_unit,t_unit)
+#             curve.data = result
+
+#     # optionally save
+
+#     # return the modified las object
+#     return None

@@ -2,14 +2,14 @@ from types import SimpleNamespace
 import lasio
 import pytest
 
-import cygnet_skippy.processing_steps.curve_merging as curve_merging
+import cygnet_skippy.steps.merge_curves as merge_curves
 
 @pytest.mark.skip("Not implemented")
 class TestRun:
     """Test functions called in curve_merging.run()."""
     def test_correct_curves(lasfile: lasio.LASFile, config: dict):
         """Test correct_curves, which is the run function of curve merging Step."""
-        corrected_las = curve_merging.correct_curves(lasfile, config)
+        corrected_las = merge_curves.correct_curves(lasfile, config)
 
         assert corrected_las.curves
 
@@ -18,7 +18,7 @@ def test_save(lasfile, tmp_path):
     """Test save method of curve merging Step."""
     name = "las_dir"
     input__name = "my_test_input.las"
-    curve_merging._save(
+    merge_curves._save(
         output=lasfile,
         name=name,
         cfg={
