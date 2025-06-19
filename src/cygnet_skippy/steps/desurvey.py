@@ -9,7 +9,7 @@ import pandas as pd
 import geo_digital_tools as gdt
 from geo_digital_tools.cygnet import Step
 
-from cygnet_skippy.processing_steps.common import save_las
+from cygnet_skippy.steps.common import save_las
 
 logger = logging.getLogger(__name__)
 

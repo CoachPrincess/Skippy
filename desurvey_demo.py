@@ -1,5 +1,5 @@
 
-from cygnet_skippy.processing_steps.las_formatting import safe_read_las
+from cygnet_skippy.steps.las_formatting import safe_read_las
 
 import pandas as pd
 import numpy as np
