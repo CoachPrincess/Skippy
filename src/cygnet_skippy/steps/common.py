@@ -1,13 +1,13 @@
 """Common utility functions shared between processing steps."""
 
 import datetime
+import logging
 from pathlib import Path
-
-import cygnet_skippy as skippy
 
 import geo_digital_tools as gdt
 import lasio
-import logging
+
+import cygnet_skippy as skippy
 
 logger = logging.getLogger(__name__)
 

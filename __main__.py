@@ -19,7 +19,6 @@ from tqdm import tqdm
 
 import cygnet_skippy as skippy
 
-
 if __name__ == "__main__":
     output_dir = Path("C:/workplace/projects/skippy/outputs")
     output_dir.mkdir(exist_ok=True, parents=True)

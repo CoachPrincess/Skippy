@@ -1,9 +1,10 @@
 import logging
-from pathlib import Path
-import pandas as pd
 import re
+from pathlib import Path
+
 import geo_digital_tools as gdt
 import lasio
+import pandas as pd
 from fuzzywuzzy import fuzz
 from geo_digital_tools.cygnet import Step
 

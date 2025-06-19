@@ -1,12 +1,12 @@
 """Define the Step to use minimum curviture to calculate well path."""
 
-import lasio
 import logging
-import numpy as np
 
-import wellpathpy as wp
-import pandas as pd
 import geo_digital_tools as gdt
+import lasio
+import numpy as np
+import pandas as pd
+import wellpathpy as wp
 from geo_digital_tools.cygnet import Step
 
 from cygnet_skippy.steps.common import save_las
