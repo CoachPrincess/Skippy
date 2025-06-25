@@ -18,5 +18,3 @@ The reviewier likely to provide specific comment on.
 - [ ] Doc Strings Reviewed
 - [ ] Type Hinting Reviewed
 - [ ] Code Comments
-- [ ] Have gained OSRB approval.
-- [ ] Have you selected a liscence. (Specify it here.)
