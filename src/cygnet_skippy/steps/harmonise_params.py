@@ -1,14 +1,12 @@
 """Harmonise the parameter section of a LAS file."""
 
-import itertools
 import json
 import logging
-from pathlib import Path
-from typing import Any
+import re
 
-import geo_digital_tools as gdt
 import lasio
 import pandas as pd
+from fuzzywuzzy import fuzz
 from geo_digital_tools.cygnet import Step
 
 from cygnet_skippy.steps.common import save_las
@@ -122,7 +120,6 @@ def prepare_headers(
     NOTE: If a las file is written out, it will be converted to UPPERCASE when
      re-read. (i.e. file will contain temp_, read-in as TEMP_)
     """
-
     for section, mnemonics in cfg["Sections"].items():
         if section == "Curve_alias":
             continue  # Curves are handled in a separate step.
@@ -155,6 +152,7 @@ def populate_values(
     las: lasio.LASFile,
     cfg: dict,
     db_df: pd.DataFrame | None = None,
+    db_match: pd.Series | None = None,
 ) -> lasio.LASFile:
     """Find suitable values to fill temporary items in las.
 
@@ -164,6 +162,8 @@ def populate_values(
     db_df: Dataframe containing database values to search to fill values. Column names
             match the mnemonic to fill, this is configured in the database_config.json
             ["statement_configs"]["mnemonics"]["eg_table_name"] section.
+    db_match: A series in db_df that is reasonably likely to be the same well in an
+            online well database - based on a set of heuristics currently limited to well name.
 
     This function iterates through the now structured las file (after
     prepare_headers()) and inserts the most suitable value into the item.
@@ -177,7 +177,6 @@ def populate_values(
      written out and re-read since prepare_headers() while retaining temp_ headers.
      This is unexpected.
     """
-
     if db_df is not None:
         # Find the matching record in the database for this LAS file
         db_item = _match_in_database(las, db_df)
@@ -191,15 +190,22 @@ def populate_values(
                 d = json.loads(h.descr)
 
                 if h.value != "":
+                    # Header already has a value - we use it
                     alias = old_mnemonic
                     old_descr = d["old_descr"]
                     value = h.value  # Use existing value, and clean up below
 
                 elif db_df is not None and old_mnemonic in db_df:
-                    # Get header values from a Database. Mnemonics must be configured in db_cfg.
+                    # Get header values from exact match in Database. Mnemonics must be configured in db_cfg.
                     alias, value, old_descr = _populate_value_from_database(
                         old_mnemonic, db_item
                     )
+
+                    if value == "" and db_match is not None:
+                        # Try match in fuzzy matched database (Header is still exactly matched)
+                        alias, value, old_descr = _populate_value_from_fuzzydb(
+                            old_mnemonic, db_match
+                        )
 
                 else:
                     # Hope value can be inferred from an aliased parameter
@@ -317,6 +323,69 @@ def _populate_value_from_alias(
     return ("", "NOTFOUND", "An aliased value could not be determined.")
 
 
+def fuzzymatch_db(las: lasio.LASFile, metadata_df: pd.DataFrame):
+    """Identify the best matching database entry for the LAS file being processed.
+
+    Args:
+        las: LasFile being processed (input_)
+        metadata_df: DataFrame of all las files in Database.
+
+    TODO: Fuzzy match once in Step, and re-use matched entry.
+    TODO: Improve fuzzy match - e.g. Warro-03 -> Warro 4 vs Warro 03.
+    TODO: UWI must match exact? i.e. one character difference in an ID is expected.
+    TODO: do we use temp_ headers here? if it's been exact matched or db matched...
+    """
+    uwi = las.sections["Well"].get("UWI").value
+    well = las.sections["Well"].get("WELL").value
+    mdf = metadata_df
+
+    # TODO we need to cross reference these values with the df and ideally find a single match.
+    mdf["uwi_fuzz"] = _calc_fuzz_ratio(mdf["UWI"], uwi)
+    mdf["well_fuzz"] = _calc_fuzz_ratio(mdf["WELL"], well)
+    # NOTE Julie C. had mentioned extending this to include searching the file name for possible matches.
+    uwi_score = mdf["uwi_fuzz"].max()
+    well_score = mdf["well_fuzz"].max()
+
+    if uwi_score > well_score:
+        match = mdf.loc[mdf["uwi_fuzz"].idxmax()]
+        las.sections["Well"].get("WELL").value = match["WELL"]
+        las.sections["Well"].get("UWI").value = match["UWI"]
+        return match
+    elif well_score > 75:
+        match = mdf.loc[mdf["well_fuzz"].idxmax()]
+        las.sections["Well"].get("WELL").value = match["WELL"]
+        las.sections["Well"].get("UWI").value = match["UWI"]
+        return match
+    else:
+        logger.info(
+            f"KnownException: No fuzzy match for {well}, nearest match was"
+            f" {mdf.loc[mdf['well_fuzz'].idxmax()]} with {well_score=}.",
+            exc_info=True,
+            extra={
+                "process_": "Skippy",
+                "step_": "MetaDataCorrection - Set Header Data",
+            },
+        )
+        return None
+
+
+def _calc_fuzz_ratio(text_series: pd.Series, target_string: str) -> pd.Series:
+    """Calculate fuzzy text match.
+
+    TODO: Replace "-" with " " to match WAPIMS convention.
+    """
+    target_clean = re.sub(r"\s+", " ", str(target_string).strip().lower())
+    return text_series.str.lower().apply(lambda x: fuzz.partial_ratio(x, target_clean))
+
+
+def _populate_value_from_fuzzydb(
+    mnemonic: str, match: pd.Series
+) -> tuple[str, str, str]:
+    """Use metadata from a db source like WAPIMS to search and update header information."""
+    value = str(match[mnemonic])
+    return (mnemonic, value, "Value matched from fuzzy matched database.")
+
+
 class HarmoniseParams(Step):
     """Harmonise the parameter section of a LAS file.
 
@@ -351,6 +420,10 @@ class HarmoniseParams(Step):
         config = self.global_cfg["expert_config"]
         db_df = self.global_cfg.get("database_df", None)
         try:
+            db_match = fuzzymatch_db(self.input_, db_df)
+            las = prepare_headers(self.input_, config)
+            las = populate_values(las, config, db_df, db_match)
+            return las
         except Exception as exc:
             self.logger.info(
                 "KnownException:",
