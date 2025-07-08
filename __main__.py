@@ -14,10 +14,38 @@ import json
 from pathlib import Path
 
 import geo_digital_tools as gdt
+import pandas as pd
 from geo_digital_tools import cygnet
 from tqdm import tqdm
 
 import cygnet_skippy as skippy
+
+
+def load_wapims_data(
+    params_cfg_path: Path, desurvey_cfg_path: Path
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Load data from WAPIMS.
+
+    These are currently for Parameter harmonisation, and desurvey calculation.
+    """
+    mnemonics = json.loads(params_cfg_path.read_text())["statement_configs"][
+        "mnemonics"
+    ]
+
+    wapims_engine, wapims_metadata = gdt.connect(params_cfg_path)
+
+    param_stmt = gdt.load_statement(params_cfg_path, wapims_engine, wapims_metadata)
+    param_df = gdt.select(wapims_engine, param_stmt, mnemonics=mnemonics)
+    # # TODO add these from a config file and design transform function to populate
+    param_df = param_df.assign(**{"YCOORD": "NOTCONFIGURED", "XCOORD": "NOTCONFIGURED"})
+
+    desurvey_stmt = gdt.load_statement(
+        desurvey_cfg_path, wapims_engine, wapims_metadata
+    )
+    desurvey_df = gdt.select(wapims_engine, desurvey_stmt)
+
+    return param_df, desurvey_df
+
 
 if __name__ == "__main__":
     output_dir = Path("C:/workplace/projects/skippy/outputs")
@@ -29,28 +57,16 @@ if __name__ == "__main__":
         use_excepthook=True,
     )
 
+    # Construct and run Cygnet Process for each file
+    params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # For param harm
+    desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # For desurvey
+    params_df, desurvey_df = load_wapims_data(params_cfg_path, desurvey_cfg_path)
+
     sme_config_path = Path("configs/skippy_expert_config.json")
     sme_config = json.loads(sme_config_path.read_text())
-    db_cfg_path = Path("configs/gdt_wapims_view_wells.json")
-    db_config = json.loads(db_cfg_path.read_text())
     data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
     data_files = list(data_path.rglob("*.las"))
     data_file_batches = itertools.batched(data_files, 1024)
-
-    # load data from wapims
-    wapims_metadata_df, wapims_survey_df = (
-        load_wapims_data()
-    )  # TODO check what was in metadatadf
-    wapims_engine, wapims_metadata = gdt.connect(db_cfg_path)
-    wapims_stmt = gdt.load_statement(db_cfg_path, wapims_engine, wapims_metadata)
-    wapims_df = gdt.select(
-        wapims_engine,
-        wapims_stmt,
-        mnemonics=db_config["statement_configs"]["mnemonics"],
-    )
-    # TODO add these from a config file
-    wapims_df = wapims_df.assign(**{"YCOORD": "", "XCOORD": ""})
-    wapims_df.columns
 
     # define Steps
     step_0 = skippy.SafeReadLas("Step_0_File_Validation", save=True)
@@ -60,8 +76,6 @@ if __name__ == "__main__":
     step_4 = skippy.DeSurvey("Step_5_Desurvey", save=True)
     step_5 = skippy.WritetoDatabase("Step_5_DB_Load")
 
-    # Construct and run Cygnet Process for each file
-
     def concurrent_process(input_):
         """Perform Cynget using concurrent Futures."""
         skippy_process = cygnet.Process(
@@ -69,8 +83,8 @@ if __name__ == "__main__":
             input_=input_,
             expert_config=sme_config,
             output_dir=output_dir,
-            database_df=wapims_df,
-            survey_df=wapims_survey_df,
+            database_df=params_df,
+            survey_df=desurvey_df,
             logger=logger,
         )
         # logger.info(f'Processing "{_input.name}"')
