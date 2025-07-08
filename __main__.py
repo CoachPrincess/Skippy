@@ -71,7 +71,7 @@ if __name__ == "__main__":
             output_dir=output_dir,
             database_df=wapims_df,
             survey_df=wapims_survey_df,
-            metadata_df=wapims_metadata_df,
+            logger=logger,
         )
         # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)
@@ -89,6 +89,8 @@ if __name__ == "__main__":
                 f" {list(skippy_process.step_history)[-1]}."
                 " Check KnownException log file."
             )
+        else:
+            logger.info(f"Processed {input_.name} without error!")
         return result
         # tqdm.write(str(result))
 

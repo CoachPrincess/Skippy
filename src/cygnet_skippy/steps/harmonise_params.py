@@ -350,10 +350,18 @@ class HarmoniseParams(Step):
         """Assert expert configured standards on the Parameter section of a LAS file."""
         config = self.global_cfg["expert_config"]
         db_df = self.global_cfg.get("database_df", None)
-        output = prepare_headers(self.input_, config)
-        self.output = populate_values(output, config, db_df)
-
-        return self.output
+        try:
+        except Exception as exc:
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
+            )
+            return None
 
     def save_method(self):
         """Save the output."""

@@ -43,8 +43,17 @@ class WritetoDatabase(Step):
             write = self.input_.df()
             write = write[["GR", "X_LOC", "Y_LOC", "Z_LOC"]]
             write_df_to_sqlite(write, db_loc, "gamma")
-        except:
-            pass
+        except Exception as exc:
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
+            )
+            return None
 
 
 def write_df_to_sqlite(df, db_path, table_name, if_exists="append", index=False):

@@ -120,13 +120,13 @@ class MergeCurves(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            logger.info(
+            self.logger.info(
                 f"KnownException: {type(self).__name__} failed check [{check}].",
                 exc_info=True,
                 extra={
                     "process_": "Skippy",
                     "step_": type(self).__name__,
-                    "input_": self.global_cfg["input_"].name,
+                    "input_": global_cfg["input_"].name,
                 },
             )
             return False
@@ -134,10 +134,9 @@ class MergeCurves(Step):
     def run(self) -> lasio.LASFile | None:
         """Merge curves to preserve only the highest quality available."""
         try:
-            return correct_curves(self.input_, self.global_cfg["expert_config"])
-        except Exception:
-            logger.info(
-                f"KnownException:",
+        except Exception as exc:
+            self.logger.info(
+                "KnownException:",
                 exc_info=True,
                 extra={
                     "process_": "Skippy",

@@ -114,7 +114,9 @@ class DeSurvey(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            gdt.KnownException(f"{type(self).__name__} failed check [{check}].")
+            self.logger.info(
+                f"KnownException: {type(self).__name__} failed check [{check}]."
+            )
             return False
 
     def run(self) -> lasio.LASFile | None:
@@ -122,7 +124,15 @@ class DeSurvey(Step):
         try:
             return calculate_path(self.input_, self.global_cfg["survey_df"])
         except Exception as exc:
-            gdt.KnownException(f"Error in {type(self).__name__}: {exc}")
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
+            )
             return None
 
     def save_method(self):

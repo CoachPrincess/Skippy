@@ -29,37 +29,37 @@ class HarmoniseCurves(Step):
         for k, t in zip(required_global_keys, required_global_types):
             if k in global_cfg.keys():
                 if not isinstance(global_cfg[k], t):
-                    logger.info(
+                    self.logger.info(
                         f"KnownException: Global : {k} was wrong type {t}.",
                         exc_info=True,
                         extra={
                             "process_": "Skippy",
                             "step_": type(self).__name__,
-                            "input_": {self.input_.name},
+                            "input_": global_cfg["input_"].name,
                         },
                     )
                     check.append(False)
             else:
-                logger.info(
+                self.logger.info(
                     f"KnownException: Global : {k} missing.",
                     exc_info=True,
                     extra={
                         "process_": "Skippy",
                         "step_": type(self).__name__,
-                        "input_": {self.input_.name},
+                        "input_": global_cfg["input_"].name,
                     },
                 )
                 check.append(False)
 
         if not isinstance(input_, lasio.LASFile):
             check.append(False)
-            logger.info(
-                f"KnownException: Input : {input_} was wrong type {t}.",
+            self.logger.info(
+                f"KnownException: Input was wrong type {t}.",
                 exc_info=True,
                 extra={
                     "process_": "Skippy",
                     "step_": type(self).__name__,
-                    "input_": {self.input_.name},
+                    "input_": global_cfg["input_"].name,
                 },
             )
 
@@ -77,11 +77,17 @@ class HarmoniseCurves(Step):
         meta_alias_config = config["Sections"]["Curve_alias"]
         descr_config = config["Descriptions"]
 
-        las1 = del_low_rank_curves(self.input_, meta_alias_config)
-        las2 = set_curve_mnemonic(las1, meta_alias_config)
-        las3 = set_curve_descriptions(las2, descr_config)
-        las4 = set_header_data(las3, meta_df)
-        return las4
+        except Exception as exc:
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
+            )
+            return None
 
     def save_method(self) -> None:
         """Save the output."""

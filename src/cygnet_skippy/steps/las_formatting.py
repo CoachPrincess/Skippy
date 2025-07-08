@@ -48,18 +48,18 @@ class SafeReadLas(Step):
                 extra={
                     "process_": "Skippy",
                     "step_": type(self).__name__,
-                    "input_": self.input_,
+                    "input_": global_cfg["input_"].name,
                 },
             )
             check.append(False)
-        if "station" in str(input_.name).lower():
+        if "station" in str(global_cfg["input_"].name).lower():
             logger.info(
                 "KnownException: Station files not supported.",
                 exc_info=True,
                 extra={
                     "process_": "Skippy",
                     "step_": type(self).__name__,
-                    "input_": self.input_,
+                    "input_": global_cfg["input_"].name,
                 },
             )
             check.append(False)
@@ -70,7 +70,7 @@ class SafeReadLas(Step):
                 extra={
                     "process_": "Skippy",
                     "step_": type(self).__name__,
-                    "input_": self.input_,
+                    "input_": global_cfg["input_"].name,
                 },
             )
             check.append(False)
@@ -88,14 +88,14 @@ class SafeReadLas(Step):
             las = lasio.read(self.input_, engine="normal")
             return las
         except Exception as exc:
-            logger.info(
-                f"KnownException: LAS read failed.",
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
                 extra={
                     "process_": "Skippy",
                     "step_": type(self).__name__,
-                    "input_": self.input_,
+                    "input_": self.global_cfg["input_"].name,
                 },
-                exc_info=True,
             )
             return None
 
