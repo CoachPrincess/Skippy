@@ -55,6 +55,7 @@ if __name__ == "__main__":
         name="cygnet_skippy",
         log_dir="C:/workplace/projects/skippy/outputs",
         use_excepthook=True,
+        gdtprocess_format="%(asctime)s: %(name)s:%(lineno)s | %(levelname)s | %(message)s",
     )
 
     # Construct and run Cygnet Process for each file

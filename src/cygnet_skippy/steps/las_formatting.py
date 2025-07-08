@@ -3,7 +3,6 @@
 import logging
 from pathlib import Path
 
-import geo_digital_tools as gdt
 import lasio
 from geo_digital_tools.cygnet import Step
 

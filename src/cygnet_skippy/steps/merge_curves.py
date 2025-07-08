@@ -1,8 +1,6 @@
 import logging
 import re
-from pathlib import Path
 
-import geo_digital_tools as gdt
 import lasio
 import pandas as pd
 from geo_digital_tools.cygnet import Step
@@ -73,7 +71,7 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
 
         if preferred_alias in cols:
             # The preferred curve already exists, drop any redundant mergeable columns.
-            # e.g. cols == ["DEPTH", ...]  # [DEPTH:01, etc], will be dropped
+            # e.g. cols == ["DEPTH", "DEPTH:01", ...]  # [DEPTH:01, etc], will be dropped
             selected_col = las_df[preferred_alias]
             final_columns.append(selected_col)
         elif preferred_alias not in cols and len(indexed_curves) > 1:
@@ -85,6 +83,7 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
         elif preferred_alias not in cols and len(indexed_curves) == 1:
             # The preferred alias is not present, but an indice is.
             # e.g. cols == ["DEPTH:01", ...]  # Use the only available "DEPTH" col
+            # TODO could this be handled implicitly in _merge_curve_indices?
             selected_col = las_df[indexed_curves[0]]
             final_columns.append(selected_col)
         else:
@@ -134,6 +133,8 @@ class MergeCurves(Step):
     def run(self) -> lasio.LASFile | None:
         """Merge curves to preserve only the highest quality available."""
         try:
+            las = correct_curves(self.input_, self.global_cfg["expert_config"])
+            return las
         except Exception as exc:
             self.logger.info(
                 "KnownException:",

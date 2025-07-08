@@ -220,10 +220,11 @@ def populate_values(
                     + f' # Originally "{alias} . {d["unit"]} : {old_descr}"'
                 )
 
-                if h.value == "NOTFOUND":
-                    logger.info(
-                        f"KnownException: Could not determine value for {old_mnemonic}."
-                    )
+                if h.value in ["NOTFOUND", "NOTCONFIGURED"]:
+                    pass
+                    # logger.info(
+                    #     f"KnownException: Could not determine value for {old_mnemonic}."
+                    # )
 
             else:  # Remove the original mnemonics - this will ensure correct ordering in las file
                 del las.sections[section][h.mnemonic]
@@ -263,7 +264,7 @@ def _populate_value_from_database(
     """Find value in pre-matched database entry to populate (overwriting) HeaderItem.
 
     Args:
-        las_item: Current header being processed
+        mnemonic: Current header being processed
         db_item: Row from database export that matched the search terms in _match_in_database().
 
 
@@ -272,7 +273,6 @@ def _populate_value_from_database(
     The current match logic is prototype / proof of concept and needs improving.
     """
     if db_item.empty:
-        logger.info("KnownException: No match in Database")
         return (
             "",
             "NOTFOUND",
@@ -294,8 +294,9 @@ def _populate_value_from_alias(
     mnemonic may be captured in lower ranked mnemonics.
 
     Args:
-        las: Las file being processed.
         mnemonic: original mnemonic to check in prepared headers.
+        las: Las file being processed.
+        cfg: skippy_expert_config
     """
     sections = ["Well", "Parameter"]  # Las file may have these params in either section
     if mnemonic in [
@@ -304,11 +305,12 @@ def _populate_value_from_alias(
         "API",
         "XCOORD",
         "YCOORD",
-        "TD",
+        # "TD",
         "EDF",
         "EKB",
         "ERT",
         "DATUM",
+        "RMFB",  # Currently AFB is the preferred alias.
     ]:
         return ("", "NOTCONFIGURED", "Populating this mnemonic is not yet configured.")
     mnemonic_aliases = cfg[mnemonic]
