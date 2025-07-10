@@ -85,20 +85,35 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
             # e.g. cols == ["DEPTH:01", ...]  # Use the only available "DEPTH" col
             # TODO could this be handled implicitly in _merge_curve_indices?
             selected_col = las_df[indexed_curves[0]]
+            selected_col.rename(preferred_alias, inplace=True)
             final_columns.append(selected_col)
         else:
-            # NOTE break is wrong here as it causes a bug
-            # TODO raise bug card detailing this @luke plz remind my current headspace is . . . . dynamic
-            # FIXME in effect as soon as this condition is met all subsequent columns are skipped = bad
-            pass  # It's a curve alias that is irrelevant here.
+            pass  # Data for this curve does not exist in the LAS file
 
     result_df = pd.concat(final_columns, axis=1)
+    names = list(result_df.columns)  # Wrangle Depth unit/descr into df for las
     result_df.set_index(index_name, inplace=True)
 
-    # Replace Curves in LAS file, preserve other file metadata
+    # Delete all Curves in the LAS file so we can restore only those configured above.
+    # This also sorts by ordering of curves in expert_config alias_config.
+    # However, loses descr and unit - so we store them temporarily
+    metadata_store = {}
     for curve in las.curves[:]:
+        metadata_store[curve.mnemonic] = {"descr": curve.descr, "unit": curve.unit}
         las.delete_curve(curve.mnemonic)
-    las.set_data_from_df(result_df)
+
+    # Insert the corrected curves
+    las.set_data_from_df(result_df, names=names, truncate=False)
+
+    # Restore descr and unit
+    for curve in las.curves[:]:
+        curve.descr = metadata_store[curve.mnemonic]["descr"]
+        curve.unit = metadata_store[curve.mnemonic]["unit"]
+
+    if len(las.curves) == 0:
+        raise Exception(
+            "All curves in LAS file were removed - were they all unconfigured?"
+        )
 
     return las
 
