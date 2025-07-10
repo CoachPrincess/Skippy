@@ -14,37 +14,11 @@ import json
 from pathlib import Path
 
 import geo_digital_tools as gdt
-import pandas as pd
 from geo_digital_tools import cygnet
 from tqdm import tqdm
 
 import cygnet_skippy as skippy
-
-
-def load_wapims_data(
-    params_cfg_path: Path, desurvey_cfg_path: Path
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Load data from WAPIMS.
-
-    These are currently for Parameter harmonisation, and desurvey calculation.
-    """
-    mnemonics = json.loads(params_cfg_path.read_text())["statement_configs"][
-        "mnemonics"
-    ]
-
-    wapims_engine, wapims_metadata = gdt.connect(params_cfg_path)
-
-    param_stmt = gdt.load_statement(params_cfg_path, wapims_engine, wapims_metadata)
-    param_df = gdt.select(wapims_engine, param_stmt, mnemonics=mnemonics)
-    # # TODO add these from a config file and design transform function to populate
-    param_df = param_df.assign(**{"YCOORD": "NOTCONFIGURED", "XCOORD": "NOTCONFIGURED"})
-
-    desurvey_stmt = gdt.load_statement(
-        desurvey_cfg_path, wapims_engine, wapims_metadata
-    )
-    desurvey_df = gdt.select(wapims_engine, desurvey_stmt)
-
-    return param_df, desurvey_df
+from cygnet_skippy.steps.common import load_wapims_data
 
 
 if __name__ == "__main__":
