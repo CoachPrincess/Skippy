@@ -54,13 +54,22 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
 
     # extract the arrays of the x,y,z coords and add them to the curves section
     las.append_curve(
-        "X_LOC", data=x, unit="m", descr="Calculated Cartesian depth point in X."
+        "X_LOC",
+        data=x,
+        unit="m",
+        descr="Cartesian depth point in X, calculated by Skippy.",
     )
     las.append_curve(
-        "Y_LOC", data=y, unit="m", descr="Calculated Cartesian depth point in Y."
+        "Y_LOC",
+        data=y,
+        unit="m",
+        descr="Cartesian depth point in Y, calculated by Skippy.",
     )
     las.append_curve(
-        "Z_LOC", data=z, unit="m", descr="Calculated Cartesian depth point in Z."
+        "Z_LOC",
+        data=z,
+        unit="m",
+        descr="Cartesian depth point in Z, calculated by Skippy.",
     )
 
     return las

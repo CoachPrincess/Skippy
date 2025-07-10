@@ -142,7 +142,7 @@ def set_curve_descriptions(las: lasio.LASFile, config: dict) -> lasio.LASFile:
         try:
             curve.descr = (
                 config[curve.mnemonic]
-                + f" - Source File Mnemonic [{curve.mnemonic_temp}]"
+                + f" # Source File Mnemonic [{curve.mnemonic_temp}]"
             )
         except KeyError as exc:
             logger.debug(

@@ -217,7 +217,7 @@ def populate_values(
                 h.value = value
                 h.descr = (
                     d["new_descr"]
-                    + f' # Originally "{alias} . {d["unit"]} : {old_descr}"'
+                    + f' # Source "{alias} . {d["unit"]} : {old_descr}"'
                 )
 
                 if h.value in ["NOTFOUND", "NOTCONFIGURED"]:
@@ -332,7 +332,6 @@ def fuzzymatch_db(las: lasio.LASFile, metadata_df: pd.DataFrame):
         las: LasFile being processed (input_)
         metadata_df: DataFrame of all las files in Database.
 
-    TODO: Fuzzy match once in Step, and re-use matched entry.
     TODO: Improve fuzzy match - e.g. Warro-03 -> Warro 4 vs Warro 03.
     TODO: UWI must match exact? i.e. one character difference in an ID is expected.
     TODO: do we use temp_ headers here? if it's been exact matched or db matched...
