@@ -133,7 +133,7 @@ def prepare_headers(
                 dict(
                     unit=las.sections[section].get(mnemonic).unit,
                     old_descr=las.sections[section].get(mnemonic).descr,
-                    new_descr=cfg["Descriptions"].get(mnemonic, "descr not cfg'd"),
+                    new_descr=cfg["Descriptions"].get(mnemonic, "Not used."),
                 )
             )
             # We use this dictionary to rewrite a human-readable descr after further updates
@@ -216,8 +216,7 @@ def populate_values(
                 h.mnemonic = old_mnemonic  # Rename temp to original
                 h.value = value
                 h.descr = (
-                    d["new_descr"]
-                    + f' # Source "{alias} . {d["unit"]} : {old_descr}"'
+                    d["new_descr"] + f' # Source "{alias} . {d["unit"]} : {old_descr}"'
                 )
 
                 if h.value in ["NOTFOUND", "NOTCONFIGURED"]:
