@@ -36,6 +36,12 @@ if __name__ == "__main__":
     params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # For param harm
     desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # For desurvey
     params_df, desurvey_df = load_wapims_data(params_cfg_path, desurvey_cfg_path)
+    if (params_df is None or desurvey_df is None) and (
+        params_cfg_path is not None or desurvey_cfg_path is not None
+    ):
+        raise ValueError(
+            "DB's were configured but could not be returned. Check network."
+        )
 
     sme_config_path = Path("configs/skippy_expert_config.json")
     sme_config = json.loads(sme_config_path.read_text())
@@ -48,8 +54,9 @@ if __name__ == "__main__":
     step_1 = skippy.HarmoniseParams("Step_1_HarmoniseParams", save=True)
     step_2 = skippy.HarmoniseCurves("Step_2_MetaDataValidation", save=True)
     step_3 = skippy.MergeCurves("Step_3_CurveMerging", save=True)
-    step_4 = skippy.DeSurvey("Step_5_Desurvey", save=True)
-    step_5 = skippy.WritetoDatabase("Step_5_DB_Load")
+    step_4 = skippy.ConvertUnits("Step_4_CalculateUnits", save=False)
+    step_5 = skippy.DeSurvey("Step_5_Desurvey", save=True)
+    step_6 = skippy.WritetoDatabase("Step_6_DB_Load")
 
     def concurrent_process(input_):
         """Perform Cynget using concurrent Futures."""
@@ -69,6 +76,7 @@ if __name__ == "__main__":
         skippy_process.addstep(step=step_3)
         skippy_process.addstep(step=step_4)
         skippy_process.addstep(step=step_5)
+        skippy_process.addstep(step=step_6)
 
         # Run Process
         result = skippy_process.start()
