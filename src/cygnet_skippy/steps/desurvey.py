@@ -44,13 +44,13 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
     y = resampled.easting
     z = resampled.depth
 
-    # FIXME this is a lazy way to ensure that the arrays are the same length
+    # FIXME Confirm properly indexed after padding - identify why this mismatch occurs
     if len(x) != num_depths:
-        x = np.pad(x, (0, num_depths), constant_values=np.nan)
+        x = np.pad(x, (0, num_depths - len(x)), constant_values=np.nan)
     if len(y) != num_depths:
-        y = np.pad(y, (0, num_depths), constant_values=np.nan)
+        y = np.pad(y, (0, num_depths - len(y)), constant_values=np.nan)
     if len(z) != num_depths:
-        z = np.pad(z, (0, num_depths), constant_values=np.nan)
+        z = np.pad(z, (0, num_depths - len(z)), constant_values=np.nan)
 
     # extract the arrays of the x,y,z coords and add them to the curves section
     las.append_curve(
