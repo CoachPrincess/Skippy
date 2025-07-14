@@ -185,18 +185,12 @@ def populate_values(
     for section in sections:
         for h in las.sections[section][::-1]:  # Reverse consumes the temp_ items first
             if temp_ in h.mnemonic:
-                temp_mnemonic = h.mnemonic
                 old_mnemonic = h.mnemonic[len(temp_) :]
                 d = json.loads(h.descr)
 
-                if h.value != "":
-                    # Header already has a value - we use it
-                    alias = old_mnemonic
-                    old_descr = d["old_descr"]
-                    value = h.value  # Use existing value, and clean up below
-
-                elif db_df is not None and old_mnemonic in db_df:
-                    # Get header values from exact match in Database. Mnemonics must be configured in db_cfg.
+                if db_df is not None and old_mnemonic in db_df:
+                    # Preferably, get header values from exact match in Database.
+                    # Mnemonics must be configured in db_cfg.
                     alias, value, old_descr = _populate_value_from_database(
                         old_mnemonic, db_item
                     )
@@ -206,6 +200,12 @@ def populate_values(
                         alias, value, old_descr = _populate_value_from_fuzzydb(
                             old_mnemonic, db_match
                         )
+
+                elif h.value != "":
+                    # Header already has a value - we use it
+                    alias = old_mnemonic
+                    old_descr = d["old_descr"]
+                    value = h.value  # Use existing value, and clean up below
 
                 else:
                     # Hope value can be inferred from an aliased parameter
@@ -220,10 +220,11 @@ def populate_values(
                 )
 
                 if h.value in ["NOTFOUND", "NOTCONFIGURED"]:
-                    pass
-                    # logger.info(
-                    #     f"KnownException: Could not determine value for {old_mnemonic}."
-                    # )
+                    logger.debug(
+                        f"KnownException: Could not determine value for {old_mnemonic}"
+                        f" because it was {h.value}. It will be deleted."
+                    )
+                    del las.sections[section][h.mnemonic]
 
             else:  # Remove the original mnemonics - this will ensure correct ordering in las file
                 del las.sections[section][h.mnemonic]
