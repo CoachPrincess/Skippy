@@ -25,17 +25,19 @@ def load_wapims_data(
         "mnemonics"
     ]
 
-    wapims_engine, wapims_metadata = gdt.connect(params_cfg_path)
+    try:
+        wapims_engine, wapims_metadata = gdt.connect(params_cfg_path)
 
-    param_stmt = gdt.load_statement(params_cfg_path, wapims_engine, wapims_metadata)
-    param_df = gdt.select(wapims_engine, param_stmt, mnemonics=mnemonics)
-    # # TODO add these from a config file and design transform function to populate
-    param_df = param_df.assign(**{"YCOORD": "NOTCONFIGURED", "XCOORD": "NOTCONFIGURED"})
+        param_stmt = gdt.load_statement(params_cfg_path, wapims_engine, wapims_metadata)
+        param_df = gdt.select(wapims_engine, param_stmt, mnemonics=mnemonics)
 
-    desurvey_stmt = gdt.load_statement(
-        desurvey_cfg_path, wapims_engine, wapims_metadata
-    )
-    desurvey_df = gdt.select(wapims_engine, desurvey_stmt)
+        desurvey_stmt = gdt.load_statement(
+            desurvey_cfg_path, wapims_engine, wapims_metadata
+        )
+        desurvey_df = gdt.select(wapims_engine, desurvey_stmt)
+    except:
+        logger.warning("Could not connect to databases.", exc_info=True)
+        return None, None
 
     return param_df, desurvey_df
 
