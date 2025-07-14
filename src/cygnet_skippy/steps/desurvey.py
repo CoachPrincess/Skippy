@@ -33,11 +33,14 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
     # TODO reproject geographic to projected CRS in earlier step and use XCOORD/YCOORD
 
     out = out.to_wellhead(
-        surface_northing=las.well.LATI.value,
-        surface_easting=las.well.LONG.value,
+        surface_northing=float(las.well.XCOORD.value),
+        surface_easting=float(las.well.YCOORD.value),
     )
-    # TODO: Confirm correct param to use for tvdss, convert if necessary. EGL is a guess.
-    out = out.to_tvdss(datum_elevation=las.params.EGL.value)
+    # TODO: Populate this value and double check result
+    datum_elevation = las.params.get(las.params.get("DATUM").value).value
+    out = out.to_tvdss(
+        datum_elevation=float(datum_elevation or 0)
+    )  # TODO confirm if 0 is appropriate
     # Note that intellisense will point to the wrong "resample" method here. Check minimum_curvature.resample.
     resampled = out.resample(las_depths)
     x = resampled.northing
@@ -85,7 +88,7 @@ class DeSurvey(Step):
         be values in survey_df associated with the lasobject.
         """
         # TODO confirm behaviour if file UWI empty
-        uwi_from_las = input_.sections["Well"].get("UWI").value
+        uwi_from_las = input_.well.UWI.value
         survey_df = global_cfg["survey_df"]
         well_survey_df = survey_df[survey_df["BoreholeId"] == uwi_from_las]
 

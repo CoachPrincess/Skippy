@@ -298,19 +298,18 @@ def _populate_value_from_alias(
         cfg: skippy_expert_config
     """
     sections = ["Well", "Parameter"]  # Las file may have these params in either section
+    if mnemonic in ["CNTY", "API", "XCOORD", "YCOORD"]:
+        return ("", "", "")  # These are expected to be blank at the end of this step.
+
     if mnemonic in [
-        "CNTY",
         "CTRY",
-        "API",
-        "XCOORD",
-        "YCOORD",
         # "TD",
         "EDF",
         "EKB",
         "ERT",
         "DATUM",
         "RMFB",  # Currently AFB is the preferred alias.
-    ]:
+    ]:  # These are TODO be developed
         return ("", "NOTCONFIGURED", "Populating this mnemonic is not yet configured.")
     mnemonic_aliases = cfg[mnemonic]
     for alias in mnemonic_aliases:
