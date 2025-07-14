@@ -378,6 +378,12 @@ def _populate_value_from_fuzzydb(
     return (mnemonic, value, "Value matched from fuzzy matched database.")
 
 
+def use_ubi_for_uwi(las: lasio.LASFile):
+    """Replace WAPIMS "UWI" (stored in UWI) with international standard UWI (stored in UBI)."""
+    las.well.UWI = las.well.UBI.value
+    return las
+
+
 class HarmoniseParams(Step):
     """Harmonise the parameter section of a LAS file.
 
@@ -415,6 +421,7 @@ class HarmoniseParams(Step):
             las = prepare_headers(self.input_, config)
             db_match = fuzzymatch_db(las, db_df)
             las = populate_values(las, config, db_df, db_match)
+            las = use_ubi_for_uwi(las)
             return las
         except Exception as exc:
             self.logger.info(
