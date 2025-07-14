@@ -326,39 +326,31 @@ def _populate_value_from_alias(
 def fuzzymatch_db(las: lasio.LASFile, metadata_df: pd.DataFrame):
     """Identify the best matching database entry for the LAS file being processed.
 
+    Some text-preprocessing is performed before fuzzy match value is calculated.
+
     Args:
         las: LasFile being processed (input_)
         metadata_df: DataFrame of all las files in Database.
-
-    TODO: Improve fuzzy match - e.g. Warro-03 -> Warro 4 vs Warro 03.
-    TODO: UWI must match exact? i.e. one character difference in an ID is expected.
-    TODO: do we use temp_ headers here? if it's been exact matched or db matched...
     """
-    uwi = las.sections["Well"].get("UWI").value
-    well = las.sections["Well"].get("WELL").value
     mdf = metadata_df
+    well = las.well.get(f"{temp_}WELL").value
 
-    # TODO we need to cross reference these values with the df and ideally find a single match.
-    mdf["uwi_fuzz"] = _calc_fuzz_ratio(mdf["UWI"], uwi)
     mdf["well_fuzz"] = _calc_fuzz_ratio(mdf["WELL"], well)
     # NOTE Julie C. had mentioned extending this to include searching the file name for possible matches.
-    uwi_score = mdf["uwi_fuzz"].max()
     well_score = mdf["well_fuzz"].max()
+    match = mdf.loc[mdf["well_fuzz"].idxmax()]
 
-    if uwi_score > well_score:
-        match = mdf.loc[mdf["uwi_fuzz"].idxmax()]
-        las.sections["Well"].get("WELL").value = match["WELL"]
-        las.sections["Well"].get("UWI").value = match["UWI"]
-        return match
-    elif well_score > 75:
-        match = mdf.loc[mdf["well_fuzz"].idxmax()]
-        las.sections["Well"].get("WELL").value = match["WELL"]
-        las.sections["Well"].get("UWI").value = match["UWI"]
+    if (
+        las.well.get(f"{temp_}UWI").value == match["UWI"]
+        or las.well.get(f"{temp_}UWI").value == match["UBI"]
+        or las.well.get(f"{temp_}UBI").value == match["UBI"]
+        or well_score > 75 # TODO fine-tune 75% match value.
+    ):
         return match
     else:
         logger.info(
             f"KnownException: No fuzzy match for {well}, nearest match was"
-            f" {mdf.loc[mdf['well_fuzz'].idxmax()]} with {well_score=}.",
+            f" {match['WELL']} with {well_score=}.",
             exc_info=True,
             extra={
                 "process_": "Skippy",
@@ -371,9 +363,10 @@ def fuzzymatch_db(las: lasio.LASFile, metadata_df: pd.DataFrame):
 def _calc_fuzz_ratio(text_series: pd.Series, target_string: str) -> pd.Series:
     """Calculate fuzzy text match.
 
-    TODO: Replace "-" with " " to match WAPIMS convention.
+    WAPIMS tends to use space rather than hypen.
     """
-    target_clean = re.sub(r"\s+", " ", str(target_string).strip().lower())
+    target = str(target_string).strip().lower().replace("-", " ")
+    target_clean = re.sub(r"\s+", " ", target)
     return text_series.str.lower().apply(lambda x: fuzz.partial_ratio(x, target_clean))
 
 
@@ -419,8 +412,8 @@ class HarmoniseParams(Step):
         config = self.global_cfg["expert_config"]
         db_df = self.global_cfg.get("database_df", None)
         try:
-            db_match = fuzzymatch_db(self.input_, db_df)
             las = prepare_headers(self.input_, config)
+            db_match = fuzzymatch_db(las, db_df)
             las = populate_values(las, config, db_df, db_match)
             return las
         except Exception as exc:
