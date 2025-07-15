@@ -38,9 +38,12 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
     )
     # TODO: Populate this value and double check result
     datum_elevation = las.params.get(las.params.get("DATUM").value).value
-    out = out.to_tvdss(
-        datum_elevation=float(datum_elevation or 0)
-    )  # TODO confirm if 0 is appropriate
+    datum_elevation = float(datum_elevation or 0)  # TODO confirm if 0 is appropriate
+    out = out.to_tvdss(datum_elevation=datum_elevation)
+    if datum_elevation == 0:
+        add_descr = " No Datum was found, so reference point is 0.0."
+    else:
+        add_descr = ""
     # Note that intellisense will point to the wrong "resample" method here. Check minimum_curvature.resample.
     resampled = out.resample(las_depths)
     x = resampled.northing
@@ -60,19 +63,19 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
         "X_LOC",
         data=x,
         unit="m",
-        descr="Cartesian depth point in X, calculated by Skippy",
+        descr=f"Cartesian depth point in X, calculated by Skippy{add_descr}",
     )
     las.append_curve(
         "Y_LOC",
         data=y,
         unit="m",
-        descr="Cartesian depth point in Y, calculated by Skippy",
+        descr=f"Cartesian depth point in Y, calculated by Skippy{add_descr}",
     )
     las.append_curve(
         "Z_LOC",
         data=z,
         unit="m",
-        descr="Cartesian depth point in Z, calculated by Skippy",
+        descr=f"Cartesian depth point in Z, calculated by Skippy{add_descr}",
     )
 
     return las
