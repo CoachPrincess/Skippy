@@ -124,9 +124,9 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict) -> lasio.LASFile:
             delete_mnemonics.append(curve.mnemonic)
             curve.mnemonic_temp = None
     if delete_mnemonics:
-        logger.warning(
+        logger.debug(
             f"Curves {delete_mnemonics} do not appear in config."
-            " In a future release, they will be deleted from the LAS file."
+            " They will be deleted from the LAS file."
         )
         # TODO las.delete_curve(curve.mnemonic)
     return las

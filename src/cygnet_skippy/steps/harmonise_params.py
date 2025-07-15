@@ -219,7 +219,7 @@ def populate_values(
                     d["new_descr"] + f' # Source "{alias} . {d["unit"]} : {old_descr}"'
                 )
 
-                if h.value in ["NOTFOUND", "NOTCONFIGURED"]:
+                if h.value in ["NOTFOUND"]:
                     logger.debug(
                         f"KnownException: Could not determine value for {old_mnemonic}"
                         f" because it was {h.value}. It will be deleted."
