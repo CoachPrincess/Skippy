@@ -219,7 +219,7 @@ def populate_values(
                 if h.value in ["NOTFOUND"]:
                     logger.debug(
                         f"KnownException: Could not determine value for {old_mnemonic}"
-                        f" because it was {h.value}. It will be deleted."
+                        f" because: {old_descr} It will be deleted."
                     )
                     del las.sections[section][h.mnemonic]
 
@@ -298,7 +298,7 @@ def fuzzymatch_db(las: lasio.LASFile, metadata_df: pd.DataFrame):
     else:
         logger.info(
             f"KnownException: No fuzzy match for {well}, nearest match was"
-            f" {match['WELL']} with {well_score=}.",
+            f" {matches['WELL'][0]} with {well_score=}.",
             exc_info=True,
             extra={
                 "process_": "Skippy",

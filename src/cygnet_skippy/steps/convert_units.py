@@ -71,10 +71,10 @@ def id_lookup(las: lasio.LASFile, luts: dict | None = None):
             if id_name is not None:
                 # Ensure possibly existing valid values aren't dropped if not found in LUT
                 las.sections[section].get(mnemonic).value = id_name
-            else:
-                logger.info(
-                    f"KnownException: {id_name=} for {id_value=} for {section=}, {mnemonic=}."
-                    " You're welcome."
+            elif id_value is not None:
+                raise Exception(
+                    f"A value ({id_value}) exists for {mnemonic} that is not"
+                    " referred to by the corresponding Lookup Table."
                 )
 
     return las

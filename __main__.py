@@ -84,10 +84,10 @@ if __name__ == "__main__":
             logger.info(
                 f'"{input_.name}" failed during:'
                 f" {list(skippy_process.step_history)[-1]}."
-                " Check KnownException log file."
+                " Check Known Exceptions log file."
             )
         else:
-            logger.info(f"Processed {input_.name} without error!")
+            logger.info(f'"{input_.name}" completed without error.')
         return result
         # tqdm.write(str(result))
 

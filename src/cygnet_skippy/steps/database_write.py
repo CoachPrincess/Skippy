@@ -76,6 +76,6 @@ def write_df_to_sqlite(
     conn = sqlite3.connect(db_path)
     try:
         df.to_sql(table_name, conn, if_exists=if_exists, index=index)
-        logger.info(f"Wrote test database to {db_path}.")
+        logger.debug(f"Wrote test database to {db_path}.")
     finally:
         conn.close()
