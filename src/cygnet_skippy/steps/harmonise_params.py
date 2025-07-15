@@ -174,47 +174,63 @@ def populate_values(
      written out and re-read since prepare_headers() while retaining temp_ headers.
      This is unexpected.
     """
-    if db_df is not None:
-        # Find the matching record in the database for this LAS file
-        db_item = _match_in_database(las, db_df)
+    special_mnemonics = [  # Mnemonics that shouldn't be handled here
+        # These will be blank.
+        "CNTY",
+        "API",
+        "CTRY",  # , or say "Australia"
+        # Populated by convert_units
+        "XCOORD",
+        "YCOORD",
+        # Pending DATUM handling
+        "EDF",
+        "EKB",
+        "ERT",
+        # Misconfigured
+        "RMFB",  # Currently AFB is the preferred alias.
+    ]
 
     sections = ["Version", "Well", "Parameter"]
     for section in sections:
         for h in las.sections[section][::-1]:  # Reverse consumes the temp_ items first
             if temp_ in h.mnemonic:
                 old_mnemonic = h.mnemonic[len(temp_) :]
+                old_value = h.value
                 d = json.loads(h.descr)
+                old_descr = d["old_descr"]
+                new_mnemonic = None
+                new_value = None
 
-                if db_df is not None and old_mnemonic in db_df:
-                    # Preferably, get header values from exact match in Database.
-                    # Mnemonics must be configured in db_cfg.
-                    alias, value, old_descr = _populate_value_from_database(
-                        old_mnemonic, db_item
+                if old_mnemonic in special_mnemonics:
+                    h.mnemonic = old_mnemonic
+                    h.descr = d["new_descr"]  # + f' # Special treatment: {h.descr}"'
+                    continue  # These will be handled in other steps
+
+                if db_match is not None and old_mnemonic in db_match:
+                    # Try match in fuzzy matched database (Header is still exactly matched)
+                    # NOTE: If this runs but new_value is None, it will try subsequent options.
+                    new_mnemonic, new_value, old_descr = _populate_value_from_fuzzydb(
+                        old_mnemonic, db_match
                     )
 
-                    if value == "" and db_match is not None:
-                        # Try match in fuzzy matched database (Header is still exactly matched)
-                        alias, value, old_descr = _populate_value_from_fuzzydb(
-                            old_mnemonic, db_match
-                        )
-
-                elif h.value != "":
-                    # Header already has a value - we use it
-                    alias = old_mnemonic
+                if new_value is None and old_value != "":
+                    # If we didn't get a value from db, use pre-existing header value
+                    new_mnemonic = old_mnemonic
+                    new_value = old_value
                     old_descr = d["old_descr"]
-                    value = h.value  # Use existing value, and clean up below
 
-                else:
+                if new_value is None:
                     # Hope value can be inferred from an aliased parameter
-                    alias, value, old_descr = _populate_value_from_alias(
+                    new_mnemonic, new_value, old_descr = _populate_value_from_alias(
                         old_mnemonic, las, cfg["Param_alias"]
                     )
 
                 h.mnemonic = old_mnemonic  # Rename temp to original
-                h.value = value
                 h.descr = (
-                    d["new_descr"] + f' # Source "{alias} . {d["unit"]} : {old_descr}"'
+                    d["new_descr"]
+                    + f' # Source "{new_mnemonic} . {d["unit"]} {h.value}: {old_descr}"'
                 )
+                h.value = new_value
 
                 if h.value in ["NOTFOUND"]:
                     logger.debug(
@@ -246,20 +262,15 @@ def _populate_value_from_alias(
         cfg: skippy_expert_config
     """
     sections = ["Well", "Parameter"]  # Las file may have these params in either section
-    if mnemonic in ["CNTY", "API", "XCOORD", "YCOORD"]:
-        return ("", "", "")  # These are expected to be blank at the end of this step.
-
-    if mnemonic in [
-        "CTRY",
-        # "TD",
-        "EDF",
-        "EKB",
-        "ERT",
-        "DATUM",
-        "RMFB",  # Currently AFB is the preferred alias.
-    ]:  # These are TODO be developed
-        return ("", "NOTCONFIGURED", "Populating this mnemonic is not yet configured.")
-    mnemonic_aliases = cfg[mnemonic]
+    try:
+        mnemonic_aliases = cfg[mnemonic]
+    except KeyError:
+        return (
+            "",
+            "NOTFOUND",
+            "Aliases for this value were not present in the config, perhaps it was"
+            " configured to come from an online database but not found.",
+        )
     for alias in mnemonic_aliases:
         for section in sections:
             if alias in las.sections[section]:
@@ -379,8 +390,8 @@ class HarmoniseParams(Step):
 
     def run(self):
         """Assert expert configured standards on the Parameter section of a LAS file."""
-        config = self.global_cfg["expert_config"]
-        db_df = self.global_cfg.get("database_df", None)
+        config: dict = self.global_cfg["expert_config"]
+        db_df: pd.DataFrame = self.global_cfg.get("database_df", None)
         try:
             las = prepare_headers(self.input_, config)
             db_match = fuzzymatch_db(las, db_df)
