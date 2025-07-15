@@ -20,6 +20,8 @@ def load_wapims_data(
     """Load data from WAPIMS.
 
     These are currently for Parameter harmonisation, and desurvey calculation.
+     Column names will match the mnemonic configured in the database_config.json
+     ["statement_configs"]["mnemonics"]["eg_table_name"] section
     """
     mnemonics = json.loads(params_cfg_path.read_text())["statement_configs"][
         "mnemonics"

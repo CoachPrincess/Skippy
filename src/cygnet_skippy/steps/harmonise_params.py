@@ -151,7 +151,6 @@ def prepare_headers(
 def populate_values(
     las: lasio.LASFile,
     cfg: dict,
-    db_df: pd.DataFrame | None = None,
     db_match: pd.Series | None = None,
 ) -> lasio.LASFile:
     """Find suitable values to fill temporary items in las.
@@ -159,11 +158,9 @@ def populate_values(
     Args:
     las: Las file being processed.
     cfg: config.
-    db_df: Dataframe containing database values to search to fill values. Column names
-            match the mnemonic to fill, this is configured in the database_config.json
-            ["statement_configs"]["mnemonics"]["eg_table_name"] section.
     db_match: A series in db_df that is reasonably likely to be the same well in an
             online well database - based on a set of heuristics currently limited to well name.
+            Mnemonics must be configured in db_cfg.
 
     This function iterates through the now structured las file (after
     prepare_headers()) and inserts the most suitable value into the item.
@@ -230,56 +227,6 @@ def populate_values(
                 del las.sections[section][h.mnemonic]
 
     return las
-
-
-def _match_in_database(
-    las: lasio.LASFile,
-    db_df: pd.DataFrame,
-) -> pd.Series:
-    """Search database result for matching ID or name, returning the first match.
-
-    Assumes database replaces "-" with " " in names. Other normalisation remains to be seen.
-    """
-    for match_term in ["UWI", "UBI", "WELL"]:  # These are ordered by match quality
-        matched_value: str = las.header["Well"][f"{temp_}{match_term}"].value
-        if matched_value:
-            # Apply string normalisation that database uses
-            matched_value = str(matched_value).replace("-", " ")
-            break
-
-    match_items = db_df[db_df[match_term] == matched_value]
-    if len(match_items) == 0:
-        return match_items
-    if len(match_items) > 1:
-        logger.info(
-            f"KnownException: More than one match in database for {matched_value} in {match_term}"
-        )
-
-    return match_items.iloc[0]
-
-
-def _populate_value_from_database(
-    mnemonic: lasio.HeaderItem, db_item: pd.Series
-) -> tuple[str, str, str]:
-    """Find value in pre-matched database entry to populate (overwriting) HeaderItem.
-
-    Args:
-        mnemonic: Current header being processed
-        db_item: Row from database export that matched the search terms in _match_in_database().
-
-
-    This can be tricky if the UWI or UBI fields aren't populated in the LAS file.
-    The name may change between file and database, and require advanced fuzzy matching.
-    The current match logic is prototype / proof of concept and needs improving.
-    """
-    if db_item.empty:
-        return (
-            "",
-            "NOTFOUND",
-            "A harmonised value could not be found in the database.",
-        )
-    else:
-        return (mnemonic, db_item[mnemonic], "Value populated from online database.")
 
 
 def _populate_value_from_alias(
@@ -421,7 +368,7 @@ class HarmoniseParams(Step):
         try:
             las = prepare_headers(self.input_, config)
             db_match = fuzzymatch_db(las, db_df)
-            las = populate_values(las, config, db_df, db_match)
+            las = populate_values(las, config, db_match)
             las = use_ubi_for_uwi(las)
             return las
         except Exception as exc:
