@@ -271,29 +271,43 @@ def _populate_value_from_alias(
     return ("", "NOTFOUND", "An aliased value could not be determined.")
 
 
-def fuzzymatch_db(las: lasio.LASFile, metadata_df: pd.DataFrame):
+def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame):
     """Identify the best matching database entry for the LAS file being processed.
 
     Some text-preprocessing is performed before fuzzy match value is calculated.
+    An example of the well names to match is as follows:
+    ["Wellname_02", "wellname 3"]. Fuzzy logic would prefer to match "wellname 2"
+    with "wellname 3". Hence, we extract the numeric ID and compare those too.
+
+    Note: TODO - reentries have the same numeric component, with a suffix.
 
     Args:
         las: LasFile being processed (input_)
-        metadata_df: DataFrame of all las files in Database.
+        mdf: metadataframe: DataFrame of all las files in Database.
     """
-    mdf = metadata_df
     well = las.well.get(f"{temp_}WELL").value
+    well_norm = str(well).strip().lower().replace("-", " ").replace("_", " ")
+    well_parts = re.findall(r"\w+", well_norm)
+    # well_txt = "-".join(well_parts[:-1])
+    well_num = well_parts[-1]
+    # well_num = re.findall(r"\d+", well)
 
-    mdf["well_fuzz"] = _calc_fuzz_ratio(mdf["WELL"], well)
+    mdf.loc[:, "well_fuzz"] = _calc_fuzz_ratio(mdf["WELL"], well_norm)
     # NOTE Julie C. had mentioned extending this to include searching the file name for possible matches.
-    well_score = mdf["well_fuzz"].max()
-    match = mdf.loc[mdf["well_fuzz"].idxmax()]
 
-    if (
-        las.well.get(f"{temp_}UWI").value == match["UWI"]
-        or las.well.get(f"{temp_}UWI").value == match["UBI"]
-        or las.well.get(f"{temp_}UBI").value == match["UBI"]
-        or well_score > 75 # TODO fine-tune 75% match value.
-    ):
+    # Find all entries with the highest fuzzy score, and populate the numeric component of their name
+    well_score = mdf["well_fuzz"].max()
+    is_best_match = mdf["well_fuzz"] == well_score
+    mdf.loc[is_best_match, "well_num"] = (
+        mdf.loc[is_best_match, "WELL"].str.extract(r"(\d+)").iloc[:, 0].astype(float)
+    )
+    matches = mdf[is_best_match]
+
+    # Then, if a suitably high match is found, select the "correct" well number.
+    if well_score > 80:
+        match = matches[matches["well_num"] == float(well_num)]
+        if len(match) > 1:
+            raise NotImplementedError("Fuzzy logic is hard.")
         return match
     else:
         logger.info(
@@ -313,17 +327,19 @@ def _calc_fuzz_ratio(text_series: pd.Series, target_string: str) -> pd.Series:
 
     WAPIMS tends to use space rather than hypen.
     """
-    target = str(target_string).strip().lower().replace("-", " ")
-    target_clean = re.sub(r"\s+", " ", target)
-    return text_series.str.lower().apply(lambda x: fuzz.partial_ratio(x, target_clean))
+    return text_series.str.lower().apply(lambda x: fuzz.partial_ratio(x, target_string))
 
 
 def _populate_value_from_fuzzydb(
     mnemonic: str, match: pd.Series
-) -> tuple[str, str, str]:
+) -> tuple[str, str | None, str | None]:
     """Use metadata from a db source like WAPIMS to search and update header information."""
-    value = str(match[mnemonic])
-    return (mnemonic, value, "Value matched from fuzzy matched database.")
+    value = str(match[mnemonic].item())
+    descr = "Value matched from fuzzy matched database."
+    if value == "nan":
+        value = None
+        descr = None
+    return (mnemonic, value, descr)
 
 
 def use_ubi_for_uwi(las: lasio.LASFile):
