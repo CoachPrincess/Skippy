@@ -40,9 +40,10 @@ class WritetoDatabase(Step):
         out_dir.mkdir(exist_ok=True, parents=True)
         db_loc = out_dir / "Skippy.sqlite"
         try:
-            write = self.input_.df()
-            write = write[["UWI", "GR", "X_LOC", "Y_LOC", "Z_LOC"]]
-            write_df_to_sqlite(write, db_loc, "gamma")
+            df = self.input_.df()
+            df["UWI"] = self.input_.well.UWI.value
+            df = df[["UWI", "GR", "X_LOC", "Y_LOC", "Z_LOC"]]
+            write_df_to_sqlite(df, db_loc, "gamma")
             return True
         except Exception as exc:
             self.logger.info(
