@@ -60,19 +60,19 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
         "X_LOC",
         data=x,
         unit="m",
-        descr="Cartesian depth point in X, calculated by Skippy.",
+        descr="Cartesian depth point in X, calculated by Skippy",
     )
     las.append_curve(
         "Y_LOC",
         data=y,
         unit="m",
-        descr="Cartesian depth point in Y, calculated by Skippy.",
+        descr="Cartesian depth point in Y, calculated by Skippy",
     )
     las.append_curve(
         "Z_LOC",
         data=z,
         unit="m",
-        descr="Cartesian depth point in Z, calculated by Skippy.",
+        descr="Cartesian depth point in Z, calculated by Skippy",
     )
 
     return las

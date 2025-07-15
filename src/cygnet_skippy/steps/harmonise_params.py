@@ -133,7 +133,7 @@ def prepare_headers(
                 dict(
                     unit=las.sections[section].get(mnemonic).unit,
                     old_descr=las.sections[section].get(mnemonic).descr,
-                    new_descr=cfg["Descriptions"].get(mnemonic, "Not used."),
+                    new_descr=cfg["Descriptions"].get(mnemonic, "Not used"),
                 )
             )
             # We use this dictionary to rewrite a human-readable descr after further updates

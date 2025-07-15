@@ -53,8 +53,10 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict):
             (save_location / cfg["input_"].name).absolute().as_uri().replace("%20", "_")
         )
         if "This LAS file was harmonised by the Geological Survey" not in output.other:
+            if output.other:
+                output.other += "\n\n"  # Only add line breaks if ~Output already exists
             output.other += (
-                "\n\n# This LAS file was harmonised by the Geological Survey of Western Australia's Skippy tool.\n"
+                "# This LAS file was harmonised by the Geological Survey of Western Australia's Skippy tool.\n"
                 f"# Skippy version: {skippy.__version__}\n"
                 f"# Processed at UTC: {datetime.datetime.now(datetime.timezone.utc)}"
             )

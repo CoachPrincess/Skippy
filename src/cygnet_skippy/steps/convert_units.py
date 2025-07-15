@@ -26,8 +26,10 @@ def calc_utm(las: lasio.LASFile):
         (f"{coord_utm[2]} {coord_utm[3]}"),
     )
     las.well.XCOORD = coord_utm[0]
+    las.well.XCOORD.descr += " # Calculated by Skippy"
     las.well.YCOORD = coord_utm[1]
-    las.other += f"\n#Skippy Calculated UTM Zone {coord_utm[2]}"
+    las.well.YCOORD.descr += " # Calculated by Skippy"
+    las.other += f"\n# Skippy Calculated UTM Zone {coord_utm[2]}"
     return las
 
 
