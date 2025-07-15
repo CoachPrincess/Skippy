@@ -36,8 +36,8 @@ if __name__ == "__main__":
     params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # For param harm
     desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # For desurvey
     params_df, desurvey_df = load_wapims_data(params_cfg_path, desurvey_cfg_path)
-    if (params_df is None or desurvey_df is None) and (
-        params_cfg_path is not None or desurvey_cfg_path is not None
+    if (params_cfg_path.exists() and params_df is None) or (
+        desurvey_cfg_path.exists() and desurvey_df is None
     ):
         raise ValueError(
             "DB's were configured but could not be returned. Check network."

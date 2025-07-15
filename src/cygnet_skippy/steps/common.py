@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 def load_wapims_data(
     params_cfg_path: Path, desurvey_cfg_path: Path
-) -> tuple[pd.DataFrame, pd.DataFrame]:
+) -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
     """Load data from WAPIMS.
 
     These are currently for Parameter harmonisation, and desurvey calculation.
