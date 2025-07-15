@@ -12,8 +12,8 @@ logger = logging.getLogger(__name__)
 
 def check_latlon(las: lasio.LASFile):
     """Ensure LATI and LONG are written with 6 decimal places."""
-    las.well.LATI = f"{las.well.LATI.value:.6f}"
-    las.well.LONG = f"{las.well.LONG.value:.6f}"
+    las.well.LATI = f"{float(las.well.LATI.value):.6f}"
+    las.well.LONG = f"{float(las.well.LONG.value):.6f}"
     return las
 
 
@@ -27,7 +27,56 @@ def calc_utm(las: lasio.LASFile):
     )
     las.well.XCOORD = coord_utm[0]
     las.well.YCOORD = coord_utm[1]
-    las.other + f"\n#Skippy Calculated UTM Zone {coord_utm[2]}"
+    las.other += f"\n#Skippy Calculated UTM Zone {coord_utm[2]}"
+    return las
+
+
+def id_lookup(las: lasio.LASFile, luts: dict | None = None):
+    """Replace ID with value from local reference tables for database IDs.
+
+    While these values could be joined from their corresponding tables on
+    the online database, a local copy is easier to manage.
+
+    Args:
+        las: Las File
+        luts: Dictionary containing Well and Parameter sections, with a Look-up
+            table for the ID and desired replacement value for each mnemonic expected
+            in that section.
+
+    TODO: add lut section to configs and input from global cfg.
+    """
+    luts = {
+        # "Well": {
+        #     "PermanentDatumId": {  # PermanentDatumId / WellPermanentDatumType
+        #         "1": "AHD",
+        #         "2": "ASL",
+        #         "3": "ISLW",
+        #         "4": "LAT",
+        #         "5": "MSL",
+        #     }  # This lut is not used in Skippy, but serves as a reference for adding more.
+        # },
+        "Parameter": {
+            "DATUM": {  # WellDepthReferenceType / DepthReferenceId
+                "1": "DF",
+                "2": "KB",
+                "3": "RT",
+            }
+        },
+    }
+
+    for section in luts:
+        for mnemonic, lut in luts[section].items():
+            id_value = las.sections[section].get(mnemonic).value
+            id_name = lut.get(id_value)
+            if id_name is not None:
+                # Ensure possibly existing valid values aren't dropped if not found in LUT
+                las.sections[section].get(mnemonic).value = id_name
+            else:
+                logger.info(
+                    f"KnownException: {id_name=} for {id_value=} for {section=}, {mnemonic=}."
+                    " You're welcome."
+                )
+
     return las
 
 
@@ -63,6 +112,7 @@ class ConvertUnits(Step):
         try:
             las = check_latlon(self.input_)
             las = calc_utm(las)
+            las = id_lookup(las)
             return las
         except Exception as exc:
             self.logger.info(
