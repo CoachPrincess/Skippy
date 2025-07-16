@@ -33,55 +33,6 @@ def calc_utm(las: lasio.LASFile):
     return las
 
 
-def id_lookup(las: lasio.LASFile, luts: dict | None = None):
-    """Replace ID with value from local reference tables for database IDs.
-
-    While these values could be joined from their corresponding tables on
-    the online database, a local copy is easier to manage.
-
-    Args:
-        las: Las File
-        luts: Dictionary containing Well and Parameter sections, with a Look-up
-            table for the ID and desired replacement value for each mnemonic expected
-            in that section.
-
-    TODO: add lut section to configs and input from global cfg.
-    """
-    luts = {
-        # "Well": {
-        #     "PermanentDatumId": {  # PermanentDatumId / WellPermanentDatumType
-        #         "1": "AHD",
-        #         "2": "ASL",
-        #         "3": "ISLW",
-        #         "4": "LAT",
-        #         "5": "MSL",
-        #     }  # This lut is not used in Skippy, but serves as a reference for adding more.
-        # },
-        "Parameter": {
-            "DATUM": {  # WellDepthReferenceType / DepthReferenceId
-                "1": "EDF",
-                "2": "EKB",
-                "3": "ERT",
-            }  # In WAPIMS, these are DF, KB, RT
-        },
-    }
-
-    for section in luts:
-        for mnemonic, lut in luts[section].items():
-            id_value = str(int(float(las.sections[section].get(mnemonic).value)))
-            id_name = lut.get(id_value)
-            if id_name is not None:
-                # Ensure possibly existing valid values aren't dropped if not found in LUT
-                las.sections[section].get(mnemonic).value = id_name
-            elif id_value != "":
-                Exception(
-                    f"A value ({id_value}) exists for {mnemonic} that is not"
-                    " referred to by the corresponding Lookup Table."
-                )
-
-    return las
-
-
 class ConvertUnits(Step):
     """Convert units and calculate Northings and Eastings.
 
@@ -114,7 +65,6 @@ class ConvertUnits(Step):
         try:
             las = check_latlon(self.input_)
             las = calc_utm(las)
-            las = id_lookup(las)
             return las
         except Exception as exc:
             self.logger.info(

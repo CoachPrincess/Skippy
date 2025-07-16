@@ -353,6 +353,39 @@ def _populate_value_from_fuzzydb(
     return (mnemonic, value, descr)
 
 
+def id_lookup(las: lasio.LASFile, luts: dict | None = None):
+    """Replace ID with value from local reference tables for database IDs.
+
+    While these values could be joined from their corresponding tables on
+    the online database, a local copy is easier to manage.
+
+    Args:
+        las: Las File
+        luts: Dictionary containing Well and Parameter sections, with a Look-up
+            table for the ID and desired replacement value for each mnemonic expected
+            in that section.
+            e.g. {"Well": {"Example": {"1":"eg"}}, "Parameter": {"Example": {"1":"eg2"}}}
+
+    TODO: add lut section to configs and input from global cfg.
+    """
+    luts = {"Parameter": {"DATUM": {"1": "EDF", "2": "EKB", "3": "ERT"}}}
+    # DATUM: In WAPIMS this is DepthReferenceId, with values DF, KB, RT
+
+    for section in luts:
+        for mnemonic, lut in luts[section].items():
+            id_value = str(int(float(las.sections[section].get(mnemonic).value)))
+            id_name = lut.get(id_value)
+            if id_name is not None:
+                # Ensure possibly existing valid values aren't dropped if not found in LUT
+                las.sections[section].get(mnemonic).value = id_name
+            elif id_value != "":
+                Exception(
+                    f"A value ({id_value}) exists for {mnemonic} that is not"
+                    " referred to by the corresponding Lookup Table."
+                )
+    return las
+
+
 def use_ubi_for_uwi(las: lasio.LASFile):
     """Replace WAPIMS "UWI" (stored in UWI) with international standard UWI (stored in UBI)."""
     las.well.UWI = las.well.UBI.value
@@ -396,6 +429,7 @@ class HarmoniseParams(Step):
             las = prepare_headers(self.input_, config)
             db_match = fuzzymatch_db(las, db_df)
             las = populate_values(las, config, db_match)
+            las = id_lookup(las, luts=None)
             las = use_ubi_for_uwi(las)
             return las
         except Exception as exc:
