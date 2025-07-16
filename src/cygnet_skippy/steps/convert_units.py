@@ -59,21 +59,21 @@ def id_lookup(las: lasio.LASFile, luts: dict | None = None):
         # },
         "Parameter": {
             "DATUM": {  # WellDepthReferenceType / DepthReferenceId
-                "1": "DF",
-                "2": "KB",
-                "3": "RT",
-            }
+                "1": "EDF",
+                "2": "EKB",
+                "3": "ERT",
+            }  # In WAPIMS, these are DF, KB, RT
         },
     }
 
     for section in luts:
         for mnemonic, lut in luts[section].items():
-            id_value = las.sections[section].get(mnemonic).value
+            id_value = str(int(float(las.sections[section].get(mnemonic).value)))
             id_name = lut.get(id_value)
             if id_name is not None:
                 # Ensure possibly existing valid values aren't dropped if not found in LUT
                 las.sections[section].get(mnemonic).value = id_name
-            elif id_value is not '':
+            elif id_value != "":
                 Exception(
                     f"A value ({id_value}) exists for {mnemonic} that is not"
                     " referred to by the corresponding Lookup Table."
