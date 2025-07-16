@@ -176,23 +176,19 @@ def populate_values(
     """
     special_mnemonics = [  # Mnemonics that shouldn't be handled here
         # These will be blank.
-        "CNTY",
         "API",
+        "CNTY",
         "CTRY",  # , or say "Australia"
         # Populated by convert_units
         "XCOORD",
         "YCOORD",
-        # Pending DATUM handling
-        "EDF",
-        "EKB",
-        "ERT",
         # Misconfigured
         "RMFB",  # Currently AFB is the preferred alias.
     ]
 
     sections = ["Version", "Well", "Parameter"]
     for section in sections:
-        for h in las.sections[section][::-1]:  # Reverse consumes the temp_ items first
+        for h in las.sections[section][::-1]:  # Reverse populates the temp_ items first
             if temp_ in h.mnemonic:
                 old_mnemonic = h.mnemonic[len(temp_) :]
                 old_value = h.value
@@ -233,11 +229,14 @@ def populate_values(
                 h.value = new_value
 
                 if h.value in ["NOTFOUND"]:
-                    logger.debug(
-                        f"KnownException: Could not determine value for {old_mnemonic}"
-                        f" because: {old_descr} It will be deleted."
-                    )
-                    del las.sections[section][h.mnemonic]
+                    if h.mnemonic in ["EKB", "ERT", "EDF"]:
+                        pass  # These are deleted after populate_datums()
+                    else:
+                        logger.debug(
+                            f"KnownException: Could not determine value for {old_mnemonic}"
+                            f" because: {old_descr} It will be deleted."
+                        )
+                        del las.sections[section][h.mnemonic]
 
             else:  # Remove the original mnemonics - this will ensure correct ordering in las file
                 del las.sections[section][h.mnemonic]
@@ -349,7 +348,7 @@ def _populate_value_from_fuzzydb(
     descr = "Value matched from fuzzy matched database."
     if value == "nan":
         value = None
-        descr = None
+        descr = "NaN value in fuzzy matched database."
     return (mnemonic, value, descr)
 
 
@@ -383,6 +382,33 @@ def id_lookup(las: lasio.LASFile, luts: dict | None = None):
                     f"A value ({id_value}) exists for {mnemonic} that is not"
                     " referred to by the corresponding Lookup Table."
                 )
+    return las
+
+
+def populate_datums(
+    las: lasio.LASFile,
+    db_match: pd.Series | None = None,
+):
+    """Populate the EKB, ERT, and EDF fields once DATUM is populated.
+
+    Args:
+        las: LASfile.
+        db_match: Matching online Database for this Well.
+    """
+    datum = las.params.DATUM.value
+    if db_match is not None:
+        descr = (
+            f"{las.params.get(datum).descr.split('#')[0]}"
+            f"# Populated from fuzzy matched database."
+        )
+        las.params.get(datum).descr = descr
+        las.params.get(datum).value = str(db_match["DepthReferenceAboveDatum"].item())
+    else:
+        pass  # TODO consider appropriate behaviour here - keep all elev fields?
+    for param in ["EKB", "ERT", "EDF"]:
+        if las.params.get(param).value == "NOTFOUND":
+            del las.params[param]
+
     return las
 
 
@@ -430,6 +456,7 @@ class HarmoniseParams(Step):
             db_match = fuzzymatch_db(las, db_df)
             las = populate_values(las, config, db_match)
             las = id_lookup(las, luts=None)
+            las = populate_datums(las, db_match)
             las = use_ubi_for_uwi(las)
             return las
         except Exception as exc:
