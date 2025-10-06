@@ -1,15 +1,15 @@
 """Define the Step to write to a temp db."""
 
 import logging
+import sqlite3
 from pathlib import Path
 
-import geo_digital_tools as gdt
-import os
-import sqlite3
 import lasio
+import pandas as pd
 from geo_digital_tools.cygnet import Step
 
 logger = logging.getLogger(__name__)
+
 
 class WritetoDatabase(Step):
     """Read LAS files while handling file errors."""
@@ -34,20 +34,38 @@ class WritetoDatabase(Step):
         else:
             return False
 
-    def run(self) -> lasio.LASFile | None:
-        """Read a LAS file and log any errors."""
-        # NOTE this is lazy should be somthing defined in the parent script
-        db_loc = Path(os.getcwd())+ Path("Skippy.sqlite")
+    def run(self) -> bool | None:
+        """Write a LAS file and log any errors."""
+        out_dir = Path(self.global_cfg.get("output_dir"))
+        out_dir.mkdir(exist_ok=True, parents=True)
+        db_loc = out_dir / "Skippy.sqlite"
         try:
-            write = self.input_.df()
-            write = write[["GR", "X_LOC","Y_LOC","Z_LOC"]]
-            write_df_to_sqlite(write,db_loc,'gamma')
-        except:
-            pass
+            df = self.input_.df()
+            df["UWI"] = self.input_.well.UWI.value
+            df = df[["UWI", "GR", "X_LOC", "Y_LOC", "Z_LOC"]]
+            write_df_to_sqlite(df, db_loc, "gamma")
+            return True
+        except Exception as exc:
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
+            )
+            return None
 
-def write_df_to_sqlite(df, db_path, table_name, if_exists="append", index=False):
-    """
-    Write a pandas DataFrame to an SQLite database.
+
+def write_df_to_sqlite(
+    df: pd.DataFrame,
+    db_path: Path,
+    table_name: str,
+    if_exists: str = "append",
+    index: bool = False,
+) -> None:
+    """Write a pandas DataFrame to an SQLite database.
 
     Parameters:
         df (pd.DataFrame): The DataFrame to write.
@@ -56,9 +74,9 @@ def write_df_to_sqlite(df, db_path, table_name, if_exists="append", index=False)
         if_exists (str): What to do if the table exists. Options: 'fail', 'replace', 'append'.
         index (bool): Whether to write the index of the DataFrame.
     """
-    os.makedirs(os.path.dirname(db_path), exist_ok=True)
     conn = sqlite3.connect(db_path)
     try:
         df.to_sql(table_name, conn, if_exists=if_exists, index=index)
+        logger.debug(f"Wrote test database to {db_path}.")
     finally:
         conn.close()

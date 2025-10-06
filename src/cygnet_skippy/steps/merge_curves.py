@@ -1,8 +1,6 @@
 import logging
 import re
-from pathlib import Path
 
-import geo_digital_tools as gdt
 import lasio
 import pandas as pd
 from geo_digital_tools.cygnet import Step
@@ -73,7 +71,7 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
 
         if preferred_alias in cols:
             # The preferred curve already exists, drop any redundant mergeable columns.
-            # e.g. cols == ["DEPTH", ...]  # [DEPTH:01, etc], will be dropped
+            # e.g. cols == ["DEPTH", "DEPTH:01", ...]  # [DEPTH:01, etc], will be dropped
             selected_col = las_df[preferred_alias]
             final_columns.append(selected_col)
         elif preferred_alias not in cols and len(indexed_curves) > 1:
@@ -85,21 +83,37 @@ def correct_curves(las: lasio.LASFile, config: dict) -> lasio.LASFile:
         elif preferred_alias not in cols and len(indexed_curves) == 1:
             # The preferred alias is not present, but an indice is.
             # e.g. cols == ["DEPTH:01", ...]  # Use the only available "DEPTH" col
+            # TODO could this be handled implicitly in _merge_curve_indices?
             selected_col = las_df[indexed_curves[0]]
+            selected_col.rename(preferred_alias, inplace=True)
             final_columns.append(selected_col)
         else:
-            # NOTE break is wrong here as it causes a bug
-            # TODO raise bug card detailing this @luke plz remind my current headspace is . . . . dynamic
-            # FIXME in effect as soon as this condition is met all subsequent columns are skipped = bad
-            pass  # It's a curve alias that is irrelevant here.
+            pass  # Data for this curve does not exist in the LAS file
 
     result_df = pd.concat(final_columns, axis=1)
+    names = list(result_df.columns)  # Wrangle Depth unit/descr into df for las
     result_df.set_index(index_name, inplace=True)
 
-    # Replace Curves in LAS file, preserve other file metadata
+    # Delete all Curves in the LAS file so we can restore only those configured above.
+    # This also sorts by ordering of curves in expert_config alias_config.
+    # However, loses descr and unit - so we store them temporarily
+    metadata_store = {}
     for curve in las.curves[:]:
+        metadata_store[curve.mnemonic] = {"descr": curve.descr, "unit": curve.unit}
         las.delete_curve(curve.mnemonic)
-    las.set_data_from_df(result_df)
+
+    # Insert the corrected curves
+    las.set_data_from_df(result_df, names=names, truncate=False)
+
+    # Restore descr and unit
+    for curve in las.curves[:]:
+        curve.descr = metadata_store[curve.mnemonic]["descr"]
+        curve.unit = metadata_store[curve.mnemonic]["unit"]
+
+    if len(las.curves) == 0:
+        raise Exception(
+            "All curves in LAS file were removed - were they all unconfigured?"
+        )
 
     return las
 
@@ -120,13 +134,13 @@ class MergeCurves(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            logger.info(
+            self.logger.info(
                 f"KnownException: {type(self).__name__} failed check [{check}].",
                 exc_info=True,
                 extra={
                     "process_": "Skippy",
                     "step_": type(self).__name__,
-                    "input_": self.global_cfg["input_"].name,
+                    "input_": global_cfg["input_"].name,
                 },
             )
             return False
@@ -134,10 +148,11 @@ class MergeCurves(Step):
     def run(self) -> lasio.LASFile | None:
         """Merge curves to preserve only the highest quality available."""
         try:
-            return correct_curves(self.input_, self.global_cfg["expert_config"])
-        except Exception:
-            logger.info(
-                f"KnownException:",
+            las = correct_curves(self.input_, self.global_cfg["expert_config"])
+            return las
+        except Exception as exc:
+            self.logger.info(
+                "KnownException:",
                 exc_info=True,
                 extra={
                     "process_": "Skippy",

@@ -18,6 +18,7 @@ from geo_digital_tools import cygnet
 from tqdm import tqdm
 
 import cygnet_skippy as skippy
+from cygnet_skippy.steps.common import load_wapims_data
 
 
 if __name__ == "__main__":
@@ -28,38 +29,34 @@ if __name__ == "__main__":
         name="cygnet_skippy",
         log_dir="C:/workplace/projects/skippy/outputs",
         use_excepthook=True,
+        gdtprocess_format="%(asctime)s: %(name)s:%(lineno)s | %(levelname)s | %(message)s",
     )
+
+    # Construct and run Cygnet Process for each file
+    params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # For param harm
+    desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # For desurvey
+    params_df, desurvey_df = load_wapims_data(params_cfg_path, desurvey_cfg_path)
+    if (params_cfg_path.exists() and params_df is None) or (
+        desurvey_cfg_path.exists() and desurvey_df is None
+    ):
+        raise ValueError(
+            "DB's were configured but could not be returned. Check network."
+        )
 
     sme_config_path = Path("configs/skippy_expert_config.json")
     sme_config = json.loads(sme_config_path.read_text())
-    db_cfg_path = Path("configs/gdt_wapims_view_wells.json")
-    db_config = json.loads(db_cfg_path.read_text())
     data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
     data_files = list(data_path.rglob("*.las"))
     data_file_batches = itertools.batched(data_files, 1024)
-
-    # load data from wapims
-    wapims_metadata_df, wapims_survey_df = load_wapims_data()  # TODO check what was in metadatadf
-    wapims_engine, wapims_metadata = gdt.connect(db_cfg_path)
-    wapims_stmt = gdt.load_statement(db_cfg_path, wapims_engine, wapims_metadata)
-    wapims_df = gdt.select(
-        wapims_engine,
-        wapims_stmt,
-        mnemonics=db_config["statement_configs"]["mnemonics"],
-    )
-    # TODO add these from a config file
-    wapims_df = wapims_df.assign(**{"YCOORD": "", "XCOORD": ""})
-    wapims_df.columns
 
     # define Steps
     step_0 = skippy.SafeReadLas("Step_0_File_Validation", save=True)
     step_1 = skippy.HarmoniseParams("Step_1_HarmoniseParams", save=True)
     step_2 = skippy.HarmoniseCurves("Step_2_MetaDataValidation", save=True)
     step_3 = skippy.MergeCurves("Step_3_CurveMerging", save=True)
-    step_4 = skippy.DeSurvey("Step_5_Desurvey", save=True)
-    step_5 = skippy.WritetoDatabase("Step_5_DB_Load")
-
-    # Construct and run Cygnet Process for each file
+    step_4 = skippy.ConvertUnits("Step_4_CalculateUnits", save=False)
+    step_5 = skippy.DeSurvey("Step_5_Desurvey", save=True)
+    step_6 = skippy.WritetoDatabase("Step_6_DB_Load")
 
     def concurrent_process(input_):
         """Perform Cynget using concurrent Futures."""
@@ -68,10 +65,9 @@ if __name__ == "__main__":
             input_=input_,
             expert_config=sme_config,
             output_dir=output_dir,
-            database_df=wapims_df,
-            survey_df = wapims_survey_df,
-            metadata_df = wapims_metadata_df,
-
+            database_df=params_df,
+            survey_df=desurvey_df,
+            logger=logger,
         )
         # logger.info(f'Processing "{_input.name}"')
         skippy_process.addstep(step=step_0)
@@ -80,6 +76,7 @@ if __name__ == "__main__":
         skippy_process.addstep(step=step_3)
         skippy_process.addstep(step=step_4)
         skippy_process.addstep(step=step_5)
+        skippy_process.addstep(step=step_6)
 
         # Run Process
         result = skippy_process.start()
@@ -87,8 +84,10 @@ if __name__ == "__main__":
             logger.info(
                 f'"{input_.name}" failed during:'
                 f" {list(skippy_process.step_history)[-1]}."
-                " Check KnownException log file."
+                " Check Known Exceptions log file."
             )
+        else:
+            logger.info(f'"{input_.name}" completed without error.')
         return result
         # tqdm.write(str(result))
 

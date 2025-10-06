@@ -1,25 +1,25 @@
-"""Define the Step to use minimum curviture to calculate well path."""
+"""Define the Step to use minimum curvature to calculate well path."""
+
+import logging
 
 import lasio
-import logging
 import numpy as np
-
-import wellpathpy as wp
 import pandas as pd
-import geo_digital_tools as gdt
+import wellpathpy as wp
 from geo_digital_tools.cygnet import Step
 
-from cygnet_skippy.processing_steps.common import save_las
+from cygnet_skippy.steps.common import save_las
 
 logger = logging.getLogger(__name__)
 
 
-def calculate_path(input_: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile:
+def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile:
+    """Add Cartesian coord X, Y, Z curves to input_ lasfile."""
     # pull data out of the curve
-    las_depths = input_.curves["DEPTH"].data
+    las_depths = las.curves["DEPTH"].data
     num_depths = len(las_depths)
-    uwi_from_file = input_.well.UWI.value
-    survey_df = survey_df[survey_df["BoreholeId"] == uwi_from_file].sort_values("MD")
+    uwi_from_las = las.well.UWI.value
+    survey_df = survey_df[survey_df["BoreholeId"] == uwi_from_las].sort_values("MD")
 
     # fit the curve and resample based on depths in the las
     wp_dev = wp.deviation(
@@ -27,84 +27,79 @@ def calculate_path(input_: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASF
     )
     out = wp_dev.minimum_curvature()
 
-    # FIXME think more about what CRS we should use
-    lat = input_.well.LAT.value
-    long = input_.well.LONG.value
+    # FIXME think more about what CRS we should use - options include:
+    # gdat = las.params.GDAT
+    # datum = las.params.DATUM
+    # TODO reproject geographic to projected CRS in earlier step and use XCOORD/YCOORD
 
     out = out.to_wellhead(
-        surface_northing=lat,
-        surface_easting=long,
+        surface_northing=float(las.well.XCOORD.value),
+        surface_easting=float(las.well.YCOORD.value),
     )
-    out = out.to_tvdss(
-        datum_elevation=0
-    )  # NOTE is this datum elevation available somwhere?
-    resampled = out.resample(las_depths,)
-    
+    # TODO: Populate this value and double check result
+    datum_elevation = las.params.get(las.params.get("DATUM").value).value
+    datum_elevation = float(datum_elevation or 0)  # TODO confirm if 0 is appropriate
+    out = out.to_tvdss(datum_elevation=datum_elevation)
+    if datum_elevation == 0:
+        add_descr = " No Datum was found, so reference point is 0.0."
+    else:
+        add_descr = ""
+    # Note that intellisense will point to the wrong "resample" method here. Check minimum_curvature.resample.
+    resampled = out.resample(las_depths)
     x = resampled.northing
     y = resampled.easting
     z = resampled.depth
-    #FIXME this is a lazy way to ensure that the arrays are the same lenght
-    if len(x)!=num_depths:
-        x = np.pad(x,(0,num_depths),constant_values=np.nan)
-    if len(y)!=num_depths:
-        y = np.pad(y,(0,num_depths),constant_values=np.nan)
-    if len(z)!=num_depths:
-        z = np.pad(z,(0,num_depths),constant_values=np.nan)
+
+    # FIXME Confirm properly indexed after padding - identify why this mismatch occurs
+    if len(x) != num_depths:
+        x = np.pad(x, (0, num_depths - len(x)), constant_values=np.nan)
+    if len(y) != num_depths:
+        y = np.pad(y, (0, num_depths - len(y)), constant_values=np.nan)
+    if len(z) != num_depths:
+        z = np.pad(z, (0, num_depths - len(z)), constant_values=np.nan)
 
     # extract the arrays of the x,y,z coords and add them to the curves section
-    input_.append_curve(
+    las.append_curve(
         "X_LOC",
         data=x,
-        unit="M",
-        descr="Catesian location depth point in X.",
+        unit="m",
+        descr=f"Cartesian depth point in X, calculated by Skippy{add_descr}",
     )
-    input_.append_curve(
+    las.append_curve(
         "Y_LOC",
         data=y,
-        unit="M",
-        descr="Catesian location depth point in Y.",
+        unit="m",
+        descr=f"Cartesian depth point in Y, calculated by Skippy{add_descr}",
     )
-    input_.append_curve(
+    las.append_curve(
         "Z_LOC",
         data=z,
-        unit="M",
-        descr="Catesian location depth point in Z.",
+        unit="m",
+        descr=f"Cartesian depth point in Z, calculated by Skippy{add_descr}",
     )
 
-    return input_
+    return las
 
 
 class DeSurvey(Step):
-    """Use minimum Curviture to calcualte the path of the drill hole through the subsurface."""
+    """Use wellpathpy minimum curvature to calculate the path of the drillhole through the subsurface."""
 
-    def canhandle(self, input_, global_cfg: dict) -> bool:
-        """Desurvey requires a LAS file, 'survey_df' config key, and for there to be values in survey_df associated with the lasobject."""
+    def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:
+        """Confirm that the requirements for Desurvey exist for this LASfile.
+
+        Desurvey requires a LAS file, 'survey_df' config key, and for there to
+        be values in survey_df associated with the lasobject.
+        """
         # TODO confirm behaviour if file UWI empty
-        uwi_from_file = 'qwertyuiopasdfghjklzxcvbnm'
-        try:
-            uwi_from_file = input_.well.UWI.value
-            las_check = True
-        except AttributeError as e:
-            las_check = False
-            logger.info(
-                f"KnownException: Las file missing Identifier Fields.",
-                exc_info=True,
-                extra={
-                    "process_": "Skippy",
-                    "step_": type(self).__name__,
-                    "input_": {self.input_},
-                },
-            )
-
+        uwi_from_las = input_.well.UWI.value
         survey_df = global_cfg["survey_df"]
-        well_survey_df = survey_df[survey_df["BoreholeId"] == uwi_from_file]
+        well_survey_df = survey_df[survey_df["BoreholeId"] == uwi_from_las]
 
         check = {
             "Input is valid": isinstance(input_, lasio.LASFile),
-            "Config is valid": "survey_df" in global_cfg.keys()
-            and isinstance(global_cfg["survey_df"], pd.DataFrame),
-            "Survey data exists": len(well_survey_df) > 0,
-            "Las has Ids": las_check
+            "LASFile has UWI": uwi_from_las != "",
+            "Survey data loaded": isinstance(global_cfg.get("survey_df"), pd.DataFrame),
+            "Survey database contains current borehole UWI": len(well_survey_df) > 0,
         }
 
         if all(check.values()):
@@ -112,15 +107,26 @@ class DeSurvey(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            gdt.KnownException(f"{type(self).__name__} failed check [{check}].")
+            self.logger.info(
+                f"KnownException: {type(self).__name__} failed check [{check}]."
+            )
             return False
 
     def run(self) -> lasio.LASFile | None:
         """Calculate the path of the data in 3D space based on survey data."""
         try:
-            return calculate_path(self.input_, self.global_cfg["survey_df"])
+            las = calculate_path(self.input_, self.global_cfg["survey_df"])
+            return las
         except Exception as exc:
-            gdt.KnownException(f"Error in {type(self).__name__}: {exc}")
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
+            )
             return None
 
     def save_method(self):

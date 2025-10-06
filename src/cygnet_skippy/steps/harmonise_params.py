@@ -1,14 +1,12 @@
 """Harmonise the parameter section of a LAS file."""
 
-import itertools
 import json
 import logging
-from pathlib import Path
-from typing import Any
+import re
 
-import geo_digital_tools as gdt
 import lasio
 import pandas as pd
+from fuzzywuzzy import fuzz
 from geo_digital_tools.cygnet import Step
 
 from cygnet_skippy.steps.common import save_las
@@ -122,7 +120,6 @@ def prepare_headers(
     NOTE: If a las file is written out, it will be converted to UPPERCASE when
      re-read. (i.e. file will contain temp_, read-in as TEMP_)
     """
-
     for section, mnemonics in cfg["Sections"].items():
         if section == "Curve_alias":
             continue  # Curves are handled in a separate step.
@@ -136,7 +133,7 @@ def prepare_headers(
                 dict(
                     unit=las.sections[section].get(mnemonic).unit,
                     old_descr=las.sections[section].get(mnemonic).descr,
-                    new_descr=cfg["Descriptions"].get(mnemonic, "descr not cfg'd"),
+                    new_descr=cfg["Descriptions"].get(mnemonic, "Not used"),
                 )
             )
             # We use this dictionary to rewrite a human-readable descr after further updates
@@ -154,16 +151,16 @@ def prepare_headers(
 def populate_values(
     las: lasio.LASFile,
     cfg: dict,
-    db_df: pd.DataFrame | None = None,
+    db_match: pd.Series | None = None,
 ) -> lasio.LASFile:
     """Find suitable values to fill temporary items in las.
 
     Args:
     las: Las file being processed.
     cfg: config.
-    db_df: Dataframe containing database values to search to fill values. Column names
-            match the mnemonic to fill, this is configured in the database_config.json
-            ["statement_configs"]["mnemonics"]["eg_table_name"] section.
+    db_match: A series in db_df that is reasonably likely to be the same well in an
+            online well database - based on a set of heuristics currently limited to well name.
+            Mnemonics must be configured in db_cfg.
 
     This function iterates through the now structured las file (after
     prepare_headers()) and inserts the most suitable value into the item.
@@ -177,103 +174,74 @@ def populate_values(
      written out and re-read since prepare_headers() while retaining temp_ headers.
      This is unexpected.
     """
-
-    if db_df is not None:
-        # Find the matching record in the database for this LAS file
-        db_item = _match_in_database(las, db_df)
+    special_mnemonics = [  # Mnemonics that shouldn't be handled here
+        # These will be blank.
+        "API",
+        "CNTY",
+        "CTRY",  # , or say "Australia"
+        # Populated by convert_units
+        "XCOORD",
+        "YCOORD",
+        # Misconfigured
+        "RMFB",  # Currently AFB is the preferred alias.
+    ]
 
     sections = ["Version", "Well", "Parameter"]
     for section in sections:
-        for h in las.sections[section][::-1]:  # Reverse consumes the temp_ items first
+        for h in las.sections[section][::-1]:  # Reverse populates the temp_ items first
             if temp_ in h.mnemonic:
-                temp_mnemonic = h.mnemonic
                 old_mnemonic = h.mnemonic[len(temp_) :]
+                old_value = h.value
                 d = json.loads(h.descr)
+                old_descr = d["old_descr"]
+                new_mnemonic = None
+                new_value = None
 
-                if h.value != "":
-                    alias = old_mnemonic
-                    old_descr = d["old_descr"]
-                    value = h.value  # Use existing value, and clean up below
+                if old_mnemonic in special_mnemonics:
+                    h.mnemonic = old_mnemonic
+                    h.descr = d["new_descr"]  # + f' # Special treatment: {h.descr}"'
+                    continue  # These will be handled in other steps
 
-                elif db_df is not None and old_mnemonic in db_df:
-                    # Get header values from a Database. Mnemonics must be configured in db_cfg.
-                    alias, value, old_descr = _populate_value_from_database(
-                        old_mnemonic, db_item
+                if db_match is not None and old_mnemonic in db_match:
+                    # Try match in fuzzy matched database (Header is still exactly matched)
+                    # NOTE: If this runs but new_value is None, it will try subsequent options.
+                    new_mnemonic, new_value, old_descr = _populate_value_from_fuzzydb(
+                        old_mnemonic, db_match
                     )
 
-                else:
+                if new_value is None and old_value != "":
+                    # If we didn't get a value from db, use pre-existing header value
+                    new_mnemonic = old_mnemonic
+                    new_value = old_value
+                    old_descr = d["old_descr"]
+
+                if new_value is None:
                     # Hope value can be inferred from an aliased parameter
-                    alias, value, old_descr = _populate_value_from_alias(
+                    new_mnemonic, new_value, old_descr = _populate_value_from_alias(
                         old_mnemonic, las, cfg["Param_alias"]
                     )
 
                 h.mnemonic = old_mnemonic  # Rename temp to original
-                h.value = value
                 h.descr = (
                     d["new_descr"]
-                    + f' # Originally "{alias} . {d["unit"]} : {old_descr}"'
+                    + f' # Source "{new_mnemonic} . {d["unit"]} {h.value}: {old_descr}"'
                 )
+                h.value = new_value
 
-                if h.value == "NOTFOUND":
-                    logger.info(
-                        f"KnownException: Could not determine value for {old_mnemonic}."
-                    )
+                if h.value in ["NOTFOUND"]:
+                    if h.mnemonic in ["EKB", "ERT", "EDF"]:
+                        pass  # These are deleted after populate_datums()
+                    else:
+                        logger.debug(
+                            f"KnownException: Could not determine value for {old_mnemonic}"
+                            f" because: {old_descr} It will be deleted."
+                        )
+                        del las.sections[section][h.mnemonic]
 
             else:  # Remove the original mnemonics - this will ensure correct ordering in las file
                 del las.sections[section][h.mnemonic]
 
     return las
-
-
-def _match_in_database(
-    las: lasio.LASFile,
-    db_df: pd.DataFrame,
-) -> pd.Series:
-    """Search database result for matching ID or name, returning the first match.
-
-    Assumes database replaces "-" with " " in names. Other normalisation remains to be seen.
-    """
-    for match_term in ["UWI", "UBI", "WELL"]:  # These are ordered by match quality
-        matched_value: str = las.header["Well"][f"{temp_}{match_term}"].value
-        if matched_value:
-            # Apply string normalisation that database uses
-            matched_value = str(matched_value).replace("-", " ")
-            break
-
-    match_items = db_df[db_df[match_term] == matched_value]
-    if len(match_items) == 0:
-        return match_items
-    if len(match_items) > 1:
-        logger.info(
-            f"KnownException: More than one match in database for {matched_value} in {match_term}"
-        )
-
-    return match_items.iloc[0]
-
-
-def _populate_value_from_database(
-    mnemonic: lasio.HeaderItem, db_item: pd.Series
-) -> tuple[str, str, str]:
-    """Find value in pre-matched database entry to populate (overwriting) HeaderItem.
-
-    Args:
-        las_item: Current header being processed
-        db_item: Row from database export that matched the search terms in _match_in_database().
-
-
-    This can be tricky if the UWI or UBI fields aren't populated in the LAS file.
-    The name may change between file and database, and require advanced fuzzy matching.
-    The current match logic is prototype / proof of concept and needs improving.
-    """
-    if db_item.empty:
-        logger.info("KnownException: No match in Database")
-        return (
-            "",
-            "NOTFOUND",
-            "A harmonised value could not be found in the database.",
-        )
-    else:
-        return (mnemonic, db_item[mnemonic], "Value populated from online database.")
 
 
 def _populate_value_from_alias(
@@ -288,24 +256,20 @@ def _populate_value_from_alias(
     mnemonic may be captured in lower ranked mnemonics.
 
     Args:
-        las: Las file being processed.
         mnemonic: original mnemonic to check in prepared headers.
+        las: Las file being processed.
+        cfg: skippy_expert_config
     """
     sections = ["Well", "Parameter"]  # Las file may have these params in either section
-    if mnemonic in [
-        "CNTY",
-        "CTRY",
-        "API",
-        "XCOORD",
-        "YCOORD",
-        "TD",
-        "EDF",
-        "EKB",
-        "ERT",
-        "DATUM",
-    ]:
-        return ("", "NOTCONFIGURED", "Populating this mnemonic is not yet configured.")
-    mnemonic_aliases = cfg[mnemonic]
+    try:
+        mnemonic_aliases = cfg[mnemonic]
+    except KeyError:
+        return (
+            "",
+            "NOTFOUND",
+            "Aliases for this value were not present in the config, perhaps it was"
+            " configured to come from an online database but not found.",
+        )
     for alias in mnemonic_aliases:
         for section in sections:
             if alias in las.sections[section]:
@@ -315,6 +279,143 @@ def _populate_value_from_alias(
                     las.sections[section][alias].descr,
                 )
     return ("", "NOTFOUND", "An aliased value could not be determined.")
+
+
+def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame):
+    """Identify the best matching database entry for the LAS file being processed.
+
+    Some text-preprocessing is performed before fuzzy match value is calculated.
+    An example of the well names to match is as follows:
+    ["Wellname_02", "wellname 3"]. Fuzzy logic would prefer to match "wellname 2"
+    with "wellname 3". Hence, we extract the numeric ID and compare those too.
+
+    Note: TODO - reentries have the same numeric component, with a suffix.
+
+    Args:
+        las: LasFile being processed (input_)
+        mdf: metadataframe: DataFrame of all las files in Database.
+    """
+    well = las.well.get(f"{temp_}WELL").value
+    well_norm = str(well).strip().lower().replace("-", " ").replace("_", " ")
+    well_parts = re.findall(r"\w+", well_norm)
+    # well_txt = "-".join(well_parts[:-1])
+    well_num = well_parts[-1]
+    # well_num = re.findall(r"\d+", well)
+
+    mdf.loc[:, "well_fuzz"] = _calc_fuzz_ratio(mdf["WELL"], well_norm)
+    # NOTE Julie C. had mentioned extending this to include searching the file name for possible matches.
+
+    # Find all entries with the highest fuzzy score, and populate the numeric component of their name
+    well_score = mdf["well_fuzz"].max()
+    is_best_match = mdf["well_fuzz"] == well_score
+    mdf.loc[is_best_match, "well_num"] = (
+        mdf.loc[is_best_match, "WELL"].str.extract(r"(\d+)").iloc[:, 0].astype(float)
+    )
+    matches = mdf[is_best_match]
+
+    # Then, if a suitably high match is found, select the "correct" well number.
+    if well_score > 80:
+        match = matches[matches["well_num"] == float(well_num)]
+        if len(match) > 1:
+            raise NotImplementedError("Fuzzy logic is hard.")
+        return match
+    else:
+        logger.info(
+            f"KnownException: No fuzzy match for {well}, nearest match was"
+            f" {matches['WELL'][0]} with {well_score=}.",
+            exc_info=True,
+            extra={
+                "process_": "Skippy",
+                "step_": "MetaDataCorrection - Set Header Data",
+            },
+        )
+        return None
+
+
+def _calc_fuzz_ratio(text_series: pd.Series, target_string: str) -> pd.Series:
+    """Calculate fuzzy text match.
+
+    WAPIMS tends to use space rather than hypen.
+    """
+    return text_series.str.lower().apply(lambda x: fuzz.partial_ratio(x, target_string))
+
+
+def _populate_value_from_fuzzydb(
+    mnemonic: str, match: pd.Series
+) -> tuple[str, str | None, str | None]:
+    """Use metadata from a db source like WAPIMS to search and update header information."""
+    value = str(match[mnemonic].item())
+    descr = "Value matched from fuzzy matched database."
+    if value == "nan":
+        value = None
+        descr = "NaN value in fuzzy matched database."
+    return (mnemonic, value, descr)
+
+
+def id_lookup(las: lasio.LASFile, luts: dict | None = None):
+    """Replace ID with value from local reference tables for database IDs.
+
+    While these values could be joined from their corresponding tables on
+    the online database, a local copy is easier to manage.
+
+    Args:
+        las: Las File
+        luts: Dictionary containing Well and Parameter sections, with a Look-up
+            table for the ID and desired replacement value for each mnemonic expected
+            in that section.
+            e.g. {"Well": {"Example": {"1":"eg"}}, "Parameter": {"Example": {"1":"eg2"}}}
+
+    TODO: add lut section to configs and input from global cfg.
+    """
+    luts = {"Parameter": {"DATUM": {"1": "EDF", "2": "EKB", "3": "ERT"}}}
+    # DATUM: In WAPIMS this is DepthReferenceId, with values DF, KB, RT
+
+    for section in luts:
+        for mnemonic, lut in luts[section].items():
+            id_value = str(int(float(las.sections[section].get(mnemonic).value)))
+            id_name = lut.get(id_value)
+            if id_name is not None:
+                # Ensure possibly existing valid values aren't dropped if not found in LUT
+                las.sections[section].get(mnemonic).value = id_name
+            elif id_value != "":
+                Exception(
+                    f"A value ({id_value}) exists for {mnemonic} that is not"
+                    " referred to by the corresponding Lookup Table."
+                )
+    return las
+
+
+def populate_datums(
+    las: lasio.LASFile,
+    db_match: pd.Series | None = None,
+):
+    """Populate the EKB, ERT, and EDF fields once DATUM is populated.
+
+    Args:
+        las: LASfile.
+        db_match: Matching online Database for this Well.
+    """
+    datum = las.params.DATUM.value
+    if db_match is not None:
+        descr = (
+            f"{las.params.get(datum).descr.split('#')[0]}"
+            f"# Populated from fuzzy matched database."
+        )
+        las.params.get(datum).descr = descr
+        las.params.get(datum).value = str(db_match["DepthReferenceAboveDatum"].item())
+    else:
+        pass  # TODO consider appropriate behaviour here - keep all elev fields?
+    for param in ["EKB", "ERT", "EDF"]:
+        if las.params.get(param).value == "NOTFOUND":
+            del las.params[param]
+
+    return las
+
+
+def use_ubi_for_uwi(las: lasio.LASFile):
+    """Replace WAPIMS "UWI" (stored in UWI) with international standard UWI (stored in UBI)."""
+    las.well.UWI = las.well.UBI.value
+    return las
 
 
 class HarmoniseParams(Step):
@@ -348,12 +449,27 @@ class HarmoniseParams(Step):
 
     def run(self):
         """Assert expert configured standards on the Parameter section of a LAS file."""
-        config = self.global_cfg["expert_config"]
-        db_df = self.global_cfg.get("database_df", None)
-        output = prepare_headers(self.input_, config)
-        self.output = populate_values(output, config, db_df)
-
-        return self.output
+        config: dict = self.global_cfg["expert_config"]
+        db_df: pd.DataFrame = self.global_cfg.get("database_df", None)
+        try:
+            las = prepare_headers(self.input_, config)
+            db_match = fuzzymatch_db(las, db_df)
+            las = populate_values(las, config, db_match)
+            las = id_lookup(las, luts=None)
+            las = populate_datums(las, db_match)
+            las = use_ubi_for_uwi(las)
+            return las
+        except Exception as exc:
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
+            )
+            return None
 
     def save_method(self):
         """Save the output."""

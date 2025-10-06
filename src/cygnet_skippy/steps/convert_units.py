@@ -3,78 +3,80 @@
 import logging
 import re
 
+import lasio
 import utm
+from geo_digital_tools.cygnet import Step
 
 logger = logging.getLogger(__name__)
 
 
-def harmonise_coords(
-    input_latlon: tuple[str] = None,
-    input_utm: tuple[str, str, str] = None,
-    northern=False,
-) -> tuple[tuple[str]]:
-    """Clean all coordinates and validate existing. Written for S Hemisphere.
+def check_latlon(las: lasio.LASFile):
+    """Ensure LATI and LONG are written with 6 decimal places."""
+    las.well.LATI = f"{float(las.well.LATI.value):.6f}"
+    las.well.LONG = f"{float(las.well.LONG.value):.6f}"
+    return las
 
-    Calculates UTM from wgs84 and wgs84 from UTM. If both exist, validate they
-    are within a tolerance (TODO).
-    Best effort in pre-cleaning values for calculation.
 
-    Args:
-        input_latlon: lat/lon
-        input_utm: E/N/Zone
-        northern: True if assuming input from Northern Hemisphere
+def calc_utm(las: lasio.LASFile):
+    """Add XCOORD, YCOORD, ZONE to las file."""
+    coord_utm = utm.from_latlon(float(las.well.LATI.value), float(las.well.LONG.value))
+    coord_utm = (
+        (f"{coord_utm[0]:.2f}"),
+        (f"{coord_utm[1]:.2f}"),
+        (f"{coord_utm[2]} {coord_utm[3]}"),
+    )
+    las.well.XCOORD = coord_utm[0]
+    las.well.XCOORD.descr += " # Calculated by Skippy"
+    las.well.YCOORD = coord_utm[1]
+    las.well.YCOORD.descr += " # Calculated by Skippy"
+    las.other += f"\n# Skippy Calculated UTM Zone {coord_utm[2]}"
+    return las
 
-    Returns:
-        coord_latlon: lat/lon to 6 decimal places.
-        coord_utm: UTM E/N/Zone to 2 decimal places.
+
+class ConvertUnits(Step):
+    """Convert units and calculate Northings and Eastings.
+
+    This is designed to run after Parameter and Curve harmonisation, in order to
+    simplify the header selection logic.
     """
-    if input_latlon is None and input_utm is None:
-        raise ValueError("Must specify at least one of the input coordinate options.")
 
-    def _dms_to_decimal(dms: str) -> float | None:
-        """Extract 3 int or decimal numbers with arbitrary character seps."""
-        reg = re.compile(r"(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?)")
-        match = reg.search(dms)
+    def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:
+        """Check input has LATI and LONG coord parameters."""
+        check = {
+            "Input has LATI and LONG params.": (
+                "LATI" in input_.params and "LONG" in input_.params
+            )
+        }
+        if all(check):
+            self.input_ = input_
+            self.global_cfg = global_cfg
+            return True
+        else:
+            self.logger.warning(
+                "%s did not pass input checks [%s] for file %s",
+                type(self).__name__,
+                check,
+                global_cfg["input_"].name,
+            )
+            return False
+
+    def run(self):
+        """Calculate XCOORD and YCOORD parameters from LATI and LONG."""
         try:
-            d, m, s = match.groups()
-        except ValueError:
-            logger.info("KnownError: Invalid dms coords found for %s.", dms)
+            las = check_latlon(self.input_)
+            las = calc_utm(las)
+            return las
+        except Exception as exc:
+            self.logger.info(
+                "KnownException:",
+                exc_info=True,
+                extra={
+                    "process_": "Skippy",
+                    "step_": type(self).__name__,
+                    "input_": self.global_cfg["input_"].name,
+                },
+            )
             return None
-        return float(d) + float(m) / 60 + float(s) / (60 * 60)
-
-    if input_latlon is not None:
-        try:  # TODO better check for Decimal degrees vs DMS.
-            lat, lon = input_latlon
-            lat = float(lat)
-            lon = float(lon)
-        except ValueError:
-            lat = _dms_to_decimal(input_latlon[0])
-            lon = _dms_to_decimal(input_latlon[1])
-            if not northern:
-                lat *= -1  # Make Southern Hemisphere
-
-        coord_utm = utm.from_latlon(lat, lon)
-        coord_utm = (
-            (f"{coord_utm[0]:.2f}"),
-            (f"{coord_utm[1]:.2f}"),
-            (f"{coord_utm[2]} {coord_utm[3]}"),
-        )
-
-    if input_utm is not None:
-        reg = re.compile(r"(\d+\.\d+|\d+)")
-        e, n, z = input_utm
-        e = float(reg.findall(e)[0])
-        n = float(reg.findall(n)[0])
-        z = float(reg.findall(z)[0])
-        coord_latlon = utm.to_latlon(e, n, z, None, northern=northern)
-        coord_latlon = (f"{coord_latlon[0]:.6f}", f"{coord_latlon[1]:.6f}")
-
-    # TODO compare input and calculated coords to check UTM and latlon are close
-
-    output_latlon = coord_latlon or input_latlon  # Prefer harmonise values
-    output_utm = coord_utm or input_utm  # Fallback on input values "as-is"
-
-    return (output_latlon, output_utm)
 
 
 # # these are common units and their conversion factors
@@ -149,3 +151,72 @@ def harmonise_coords(
 
 #     # return the modified las object
 #     return None
+
+
+# def harmonise_coords(
+#     input_latlon: tuple[str] | None = None,
+#     input_utm: tuple[str, str, str] | None = None,
+#     northern=False,
+# ) -> tuple[tuple[str]]:
+#     """Clean all coordinates and validate existing. Written for S Hemisphere.
+
+#     Calculates UTM from wgs84 and wgs84 from UTM.
+#     TODO? If both exist, validate they are within a tolerance
+#     Best effort in pre-cleaning values for calculation.
+
+#     Args:
+#         input_latlon: lat/lon
+#         input_utm: E/N/Zone
+#         northern: True if assuming input from Northern Hemisphere
+
+#     Returns:
+#         coord_latlon: lat/lon to 6 decimal places.
+#         coord_utm: UTM E/N/Zone to 2 decimal places.
+#     """
+#     if input_latlon is None and input_utm is None:
+#         raise ValueError("Must specify at least one of the input coordinate options.")
+
+#     def _dms_to_decimal(dms: str) -> float | None:
+#         """Extract 3 int or decimal numbers with arbitrary character seps."""
+#         reg = re.compile(r"(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?).*?(\d+(?:\.\d+)?)")
+#         match = reg.search(dms)
+#         try:
+#             d, m, s = match.groups()
+#         except ValueError:
+#             logger.info("KnownError: Invalid dms coords found for %s.", dms)
+#             return None
+#         return float(d) + float(m) / 60 + float(s) / (60 * 60)
+
+#     if input_latlon is not None:
+#         try:  # TODO better check for Decimal degrees vs DMS.
+#             lat, lon = input_latlon
+#             lat = float(lat)
+#             lon = float(lon)
+#         except ValueError:
+#             lat = _dms_to_decimal(input_latlon[0])
+#             lon = _dms_to_decimal(input_latlon[1])
+#             if not northern:
+#                 lat *= -1  # Make Southern Hemisphere
+
+#         coord_utm = utm.from_latlon(lat, lon)
+#         coord_utm = (
+#             (f"{coord_utm[0]:.2f}"),
+#             (f"{coord_utm[1]:.2f}"),
+#             (f"{coord_utm[2]} {coord_utm[3]}"),
+#         )
+
+#     if input_utm is not None:
+#         reg = re.compile(r"(\d+\.\d+|\d+)")
+#         e, n, z = input_utm
+#         e = float(reg.findall(e)[0])
+#         n = float(reg.findall(n)[0])
+#         z = float(reg.findall(z)[0])
+#         coord_latlon = utm.to_latlon(e, n, z, None, northern=northern)
+#         coord_latlon = (f"{coord_latlon[0]:.6f}", f"{coord_latlon[1]:.6f}")
+
+#     # TODO compare input and calculated coords to check UTM and latlon are close
+
+#     output_latlon = coord_latlon or input_latlon  # Prefer harmonise values
+#     output_utm = coord_utm or input_utm  # Fallback on input values "as-is"
+
+#     return (output_latlon, output_utm)

@@ -12,13 +12,13 @@ except PackageNotFoundError:
     pass
 
 
+from cygnet_skippy.steps.database_write import WritetoDatabase
+from cygnet_skippy.steps.desurvey import DeSurvey
 from cygnet_skippy.steps.harmonise_curves import HarmoniseCurves
 from cygnet_skippy.steps.harmonise_params import HarmoniseParams
 from cygnet_skippy.steps.las_formatting import SafeReadLas
 from cygnet_skippy.steps.merge_curves import MergeCurves
-from cygnet_skippy.processing_steps.desurvey import DeSurvey
-from cygnet_skippy.processing_steps.database_write import WritetoDatabase
-
+from cygnet_skippy.steps.convert_units import ConvertUnits
 
 __all__ = [
     "HarmoniseCurves",
@@ -27,4 +27,5 @@ __all__ = [
     "MergeCurves",
     "DeSurvey",
     "WritetoDatabase",
+    "ConvertUnits",
 ]
