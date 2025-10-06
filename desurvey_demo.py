@@ -1,3 +1,8 @@
+"""Demonstration script for desurvey calculations using wellpathpy.
+
+This script demonstrates how to perform deviation survey calculations
+on well logging data using the wellpathpy library.
+"""
 from cygnet_skippy.steps.las_formatting import safe_read_las
 
 import pandas as pd

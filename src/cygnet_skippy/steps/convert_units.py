@@ -1,7 +1,10 @@
-"""Functions to convert units and coordinate systems."""
+"""Utilities for standardising coordinate-related units in LAS files."""
+
+from __future__ import annotations
 
 import logging
 import re
+from typing import Any
 
 import lasio
 import utm
@@ -10,15 +13,30 @@ from geo_digital_tools.cygnet import Step
 logger = logging.getLogger(__name__)
 
 
-def check_latlon(las: lasio.LASFile):
-    """Ensure LATI and LONG are written with 6 decimal places."""
+def check_latlon(las: lasio.LASFile) -> lasio.LASFile:
+    """Normalise latitude/longitude precision to six decimal places.
+
+    Args:
+        las (lasio.LASFile): LAS file whose well header contains LATI/LONG.
+
+    Returns:
+        lasio.LASFile: Input LAS with formatted latitude/longitude values.
+    """
     las.well.LATI = f"{float(las.well.LATI.value):.6f}"
     las.well.LONG = f"{float(las.well.LONG.value):.6f}"
     return las
 
 
-def calc_utm(las: lasio.LASFile):
-    """Add XCOORD, YCOORD, ZONE to las file."""
+def calc_utm(las: lasio.LASFile) -> lasio.LASFile:
+    """Add UTM-derived coordinates to the LAS well header.
+
+    Args:
+        las (lasio.LASFile): LAS file with populated LATI/LONG values.
+
+    Returns:
+        lasio.LASFile: Input LAS with ``XCOORD`` and ``YCOORD`` populated.
+    """
+    # ``utm.from_latlon`` returns projected Easting/Northing plus zone info.
     coord_utm = utm.from_latlon(float(las.well.LATI.value), float(las.well.LONG.value))
     coord_utm = (
         (f"{coord_utm[0]:.2f}"),
@@ -34,14 +52,19 @@ def calc_utm(las: lasio.LASFile):
 
 
 class ConvertUnits(Step):
-    """Convert units and calculate Northings and Eastings.
+    """Convert latitude/longitude values to projected UTM coordinates."""
 
-    This is designed to run after Parameter and Curve harmonisation, in order to
-    simplify the header selection logic.
-    """
+    def canhandle(self, input_: lasio.LASFile, global_cfg: dict[str, Any]) -> bool:
+        """Return ``True`` when the LAS file supplies LATI/LONG parameters.
 
-    def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:
-        """Check input has LATI and LONG coord parameters."""
+        Args:
+            input_ (lasio.LASFile): LAS to validate.
+            global_cfg (dict[str, Any]): Global configuration (unused here but
+                provided by the framework).
+
+        Returns:
+            bool: ``True`` when required parameters exist.
+        """
         check = {
             "Input has LATI and LONG params.": (
                 "LATI" in input_.params and "LONG" in input_.params
@@ -60,13 +83,19 @@ class ConvertUnits(Step):
             )
             return False
 
-    def run(self):
-        """Calculate XCOORD and YCOORD parameters from LATI and LONG."""
+    def run(self) -> lasio.LASFile | None:
+        """Add projected coordinate information to the LAS file.
+
+        Returns:
+            lasio.LASFile | None: Updated LAS instance or ``None`` if an error
+            occurs (error is logged for visibility).
+        """
         try:
+            # First normalise precision, then derive UTM coordinates.
             las = check_latlon(self.input_)
             las = calc_utm(las)
             return las
-        except Exception as exc:
+        except Exception as exc:  # pragma: no cover - depends on I/O and lat/lon
             self.logger.info(
                 "KnownException:",
                 exc_info=True,

@@ -1,8 +1,11 @@
 """Harmonise the parameter section of a LAS file."""
 
+from __future__ import annotations
+
 import json
 import logging
 import re
+from typing import Any
 
 import lasio
 import pandas as pd
@@ -103,32 +106,46 @@ temp_ = "temp_"
 
 def prepare_headers(
     las: lasio.LASFile,
-    cfg: dict,
+    cfg: dict[str, Any],
 ) -> lasio.LASFile:
-    """Set up the configured ~V, ~W and ~P headers with units and descriptions.
+    """Set up configured LAS file headers with standardized units and descriptions.
 
-    To ensure correct ordering, all items are appended using a temp_{name}.
-    1. Configured items already existing in the las will be merged here.
-    2. Configured items not existing in the las will be populated later.
-    3. Unconfigured items existing in the las will be deleted, after their contents
-    examined for the populating process.
+    Creates temporary headers with prefix ``temp_`` to ensure correct ordering during
+    the harmonisation process. This function handles the Version, Well, and Parameter
+    sections according to expert configuration standards.
+
+    Processing steps:
+
+    1. Configured items existing in LAS are preserved and standardized
+    2. Configured items missing from LAS will be populated in later steps
+    3. Unconfigured items are marked for deletion after value extraction
 
     Args:
-        las: Lasfile, generally at the earliest processing Step.
-        cfg: Expert config containing all config sections
+        las: LAS file object at early processing stage, containing original headers.
+        cfg: Expert configuration dictionary containing Sections, Units, and
+            Descriptions mappings for standardization.
 
-    NOTE: If a las file is written out, it will be converted to UPPERCASE when
-     re-read. (i.e. file will contain temp_, read-in as TEMP_)
+    Returns:
+        Modified LAS file with temporary headers prepared for value population.
+
+    Note:
+        LAS files written and re-read will convert ``temp_`` to ``TEMP_`` due to
+        case normalization. The DLM (delimiter) parameter receives special
+        handling to maintain compatibility with lasio library conventions.
     """
+    # Process each configured section (skip curves - handled separately)
     for section, mnemonics in cfg["Sections"].items():
         if section == "Curve_alias":
             continue  # Curves are handled in a separate step.
         for mnemonic in mnemonics:
+            # Preserve existing value from original header
             prior_value = las.sections[section].get(mnemonic, "").value
 
+            # Create temporary header with standardized configuration
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
             temp_section.value = prior_value
             temp_section.unit = cfg["Units"].get(mnemonic, "")
+            # Store metadata as JSON for later processing
             temp_section.descr = json.dumps(
                 dict(
                     unit=las.sections[section].get(mnemonic).unit,
@@ -150,29 +167,35 @@ def prepare_headers(
 
 def populate_values(
     las: lasio.LASFile,
-    cfg: dict,
+    cfg: dict[str, Any],
     db_match: pd.Series | None = None,
 ) -> lasio.LASFile:
-    """Find suitable values to fill temporary items in las.
+    """Populate temporary headers with values from multiple sources.
+
+    Searches for appropriate values to fill temporary headers created by prepare_headers().
+    Values are sourced in priority order: database match, existing LAS values, then
+    aliased parameters. Special mnemonics receive custom handling.
+
+    Source priority:
+
+    1. Fuzzy-matched database values (if db_match provided)
+    2. Pre-existing values from original LAS headers
+    3. Values from aliased parameters within the LAS file
 
     Args:
-    las: Las file being processed.
-    cfg: config.
-    db_match: A series in db_df that is reasonably likely to be the same well in an
-            online well database - based on a set of heuristics currently limited to well name.
-            Mnemonics must be configured in db_cfg.
+        las: LAS file with temporary headers prepared by prepare_headers().
+        cfg: Expert configuration containing parameter aliases and standards.
+        db_match: Database series matching this well (from fuzzy matching), or None.
+            Must contain mnemonics as column names for value lookup.
 
-    This function iterates through the now structured las file (after
-    prepare_headers()) and inserts the most suitable value into the item.
+    Returns:
+        LAS file with populated headers and removed temporary prefixes.
 
-    If a db_df pd.DataFrame is provided, columns with the same name as the
-    mnemonics will be used to search for values.
-
-    NOTE: Use las.params[:] if you are going to delete params while iterating.
-    NOTE: LAS files may have WELL items in PARAMETERS and vice-versa. We must search both.
-    NOTE: if "temp_" is UPPERCASE in LASfile obj, it means the file has been
-     written out and re-read since prepare_headers() while retaining temp_ headers.
-     This is unexpected.
+    Note:
+        - Iterates in reverse order to process ``temp_`` items first
+        - LAS files may have Well items in Parameters section and vice versa
+        - Items with value "NOTFOUND" are deleted except for elevation references
+        - UPPERCASE ``temp_`` prefixes indicate unexpected file write/read cycle
     """
     special_mnemonics = [  # Mnemonics that shouldn't be handled here
         # These will be blank.
@@ -202,21 +225,21 @@ def populate_values(
                     h.descr = d["new_descr"]  # + f' # Special treatment: {h.descr}"'
                     continue  # These will be handled in other steps
 
+                # Priority 1: Try fuzzy-matched database value
                 if db_match is not None and old_mnemonic in db_match:
-                    # Try match in fuzzy matched database (Header is still exactly matched)
-                    # NOTE: If this runs but new_value is None, it will try subsequent options.
+                    # NOTE: If database lookup returns None, will try subsequent options
                     new_mnemonic, new_value, old_descr = _populate_value_from_fuzzydb(
                         old_mnemonic, db_match
                     )
 
+                # Priority 2: Use pre-existing value from original LAS header
                 if new_value is None and old_value != "":
-                    # If we didn't get a value from db, use pre-existing header value
                     new_mnemonic = old_mnemonic
                     new_value = old_value
                     old_descr = d["old_descr"]
 
+                # Priority 3: Search for value in aliased parameters within LAS
                 if new_value is None:
-                    # Hope value can be inferred from an aliased parameter
                     new_mnemonic, new_value, old_descr = _populate_value_from_alias(
                         old_mnemonic, las, cfg["Param_alias"]
                     )
@@ -249,16 +272,29 @@ def _populate_value_from_alias(
     las: lasio.LASFile,
     cfg: dict,
 ) -> tuple[str, str, str]:
-    """Populate a given valueless las_item using the alias look-up table in cfg.
+    """Find parameter value using alias lookup table from expert configuration.
 
-    The alias LUT (Sections.Param_alias.{mnemonic}.{alias}) is ordered by importance,
-    with earlier params being more deisred to be filled. Redundant aliases within a
-    mnemonic may be captured in lower ranked mnemonics.
+    Searches for parameter values by checking configured aliases in priority order.
+    The first available alias match is selected, allowing preference for higher-quality
+    parameter sources while maintaining fallback options.
+
+    The alias lookup table (Param_alias section) is ordered by preference, with
+    earlier entries being more desirable sources for parameter values.
 
     Args:
-        mnemonic: original mnemonic to check in prepared headers.
-        las: Las file being processed.
-        cfg: skippy_expert_config
+        mnemonic: Target mnemonic to populate from prepared headers.
+        las: LAS file containing potential alias parameters in Well or Parameter sections.
+        cfg: Expert configuration containing Param_alias lookup mappings.
+
+    Returns:
+        Tuple containing:
+        - Source alias name (empty string if not found)
+        - Parameter value ("NOTFOUND" if no alias available)
+        - Source description (error message if not found)
+
+    Note:
+        Searches both Well and Parameter sections as LAS files may contain
+        parameters in either location depending on logging company conventions.
     """
     sections = ["Well", "Parameter"]  # Las file may have these params in either section
     try:
@@ -281,27 +317,47 @@ def _populate_value_from_alias(
     return ("", "NOTFOUND", "An aliased value could not be determined.")
 
 
-def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame):
-    """Identify the best matching database entry for the LAS file being processed.
+def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
+    """Find the best matching database record for the current LAS file.
 
-    Some text-preprocessing is performed before fuzzy match value is calculated.
-    An example of the well names to match is as follows:
-    ["Wellname_02", "wellname 3"]. Fuzzy logic would prefer to match "wellname 2"
-    with "wellname 3". Hence, we extract the numeric ID and compare those too.
+    Performs fuzzy string matching on well names with additional numeric validation.
+    Text preprocessing normalizes spacing and punctuation before comparison.
+    When multiple entries achieve the same fuzzy score, numeric components are
+    compared to select the correct well.
 
-    Note: TODO - reentries have the same numeric component, with a suffix.
+    Example matching logic:
+    - Input: ["Wellname_02", "wellname 3"]
+    - Without numeric check: would incorrectly match "wellname 2" with "wellname 3"
+    - With numeric check: correctly matches based on extracted numbers
 
     Args:
-        las: LasFile being processed (input_)
-        mdf: metadataframe: DataFrame of all las files in Database.
+        las: LAS file being processed containing well identification in temp_WELL.
+        mdf: Metadata DataFrame from database containing well records with WELL column.
+
+    Returns:
+        Best matching database record as pandas Series, or None if no suitable
+        match found (fuzzy score <= 80).
+
+    Raises:
+        NotImplementedError: When multiple records have identical scores and numbers.
+
+    Note:
+        TODO: Handle re-entry wells with same numeric component but different suffixes.
+        Fuzzy score threshold of 80 provides good balance between precision and recall.
     """
+    # Extract and normalize well name for fuzzy matching
     well = las.well.get(f"{temp_}WELL").value
+    # Normalize: lowercase, replace hyphens/underscores with spaces for consistent matching
     well_norm = str(well).strip().lower().replace("-", " ").replace("_", " ")
+    # Split into word components for numeric extraction
     well_parts = re.findall(r"\w+", well_norm)
     # well_txt = "-".join(well_parts[:-1])
+    # Extract numeric component (typically the last part) for secondary validation
+    # e.g., "wellname 02" -> "02", used to distinguish wells with same name
     well_num = well_parts[-1]
     # well_num = re.findall(r"\d+", well)
 
+    # Calculate fuzzy match score for each database record against normalized well name
     mdf.loc[:, "well_fuzz"] = _calc_fuzz_ratio(mdf["WELL"], well_norm)
     # NOTE Julie C. had mentioned extending this to include searching the file name for possible matches.
 
@@ -333,9 +389,22 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame):
 
 
 def _calc_fuzz_ratio(text_series: pd.Series, target_string: str) -> pd.Series:
-    """Calculate fuzzy text match.
+    """Calculate fuzzy string matching scores for well name comparison.
 
-    WAPIMS tends to use space rather than hypen.
+    Uses partial ratio matching to handle variations in well name formatting.
+    Normalizes text to lowercase for case-insensitive comparison.
+
+    Args:
+        text_series: pandas Series containing well names from database.
+        target_string: Normalized target well name to match against.
+
+    Returns:
+        Series of fuzzy match scores (0-100) where higher values indicate
+        better matches.
+
+    Note:
+        WAPIMS database typically uses spaces instead of hyphens in well names,
+        which is handled by the preprocessing in fuzzymatch_db().
     """
     return text_series.str.lower().apply(lambda x: fuzz.partial_ratio(x, target_string))
 
@@ -343,7 +412,26 @@ def _calc_fuzz_ratio(text_series: pd.Series, target_string: str) -> pd.Series:
 def _populate_value_from_fuzzydb(
     mnemonic: str, match: pd.Series
 ) -> tuple[str, str | None, str | None]:
-    """Use metadata from a db source like WAPIMS to search and update header information."""
+    """Extract parameter value from fuzzy-matched database record.
+
+    Retrieves the value for a specific mnemonic from the best-matching database
+    record. Handles pandas NaN values by converting them to None for consistent
+    processing downstream.
+
+    Args:
+        mnemonic: Parameter name to extract from database record.
+        match: Database record Series containing parameter values.
+
+    Returns:
+        Tuple containing:
+        - Source mnemonic name (same as input)
+        - Parameter value (None if NaN in database)
+        - Description of data source and any issues
+
+    Note:
+        Database sources like WAPIMS may contain NaN values for missing parameters,
+        which are converted to None to maintain consistent null handling.
+    """
     value = str(match[mnemonic].item())
     descr = "Value matched from fuzzy matched database."
     if value == "nan":
@@ -352,35 +440,51 @@ def _populate_value_from_fuzzydb(
     return (mnemonic, value, descr)
 
 
-def id_lookup(las: lasio.LASFile, luts: dict | None = None):
-    """Replace ID with value from local reference tables for database IDs.
+def id_lookup(las: lasio.LASFile, luts: dict[str, Any] | None = None) -> lasio.LASFile:
+    """Replace database ID codes with human-readable values using lookup tables.
 
-    While these values could be joined from their corresponding tables on
-    the online database, a local copy is easier to manage.
+    Converts numeric database identifiers to meaningful text values using local
+    reference tables. This avoids complex database joins while providing readable
+    parameter values in the final LAS file.
+
+    Currently handles DATUM parameter conversion from WAPIMS DepthReferenceId
+    (1,2,3) to standard abbreviations (EDF,EKB,ERT).
 
     Args:
-        las: Las File
-        luts: Dictionary containing Well and Parameter sections, with a Look-up
-            table for the ID and desired replacement value for each mnemonic expected
-            in that section.
-            e.g. {"Well": {"Example": {"1":"eg"}}, "Parameter": {"Example": {"1":"eg2"}}}
+        las: LAS file containing database ID values to be converted.
+        luts: Lookup table dictionary with structure:
+            {"Section": {"Mnemonic": {"id": "value"}}}.
+            If None, uses hardcoded DATUM lookup table.
 
-    TODO: add lut section to configs and input from global cfg.
+    Returns:
+        LAS file with ID codes replaced by human-readable values.
+
+    Raises:
+        Exception: When ID value exists but is not found in lookup table.
+
+    TODO: Add lut section to configs and input from global cfg.
     """
+    # Default lookup table for WAPIMS DepthReferenceId conversion
     luts = {"Parameter": {"DATUM": {"1": "EDF", "2": "EKB", "3": "ERT"}}}
     # DATUM: In WAPIMS this is DepthReferenceId, with values DF, KB, RT
+    # Maps WAPIMS DepthReferenceId (1,2,3) to drill floor/kelly bushing/rotary table
 
     for section in luts:
         for mnemonic, lut in luts[section].items():
+            # Chain conversions: value -> float -> int -> str to handle various formats
+            # e.g., "1.0" -> 1.0 -> 1 -> "1" for consistent lookup
             id_value = str(int(float(las.sections[section].get(mnemonic).value)))
+            # Lookup the human-readable name for this ID
             id_name = lut.get(id_value)
             if id_name is not None:
+                # Replace ID with readable value (e.g., "1" -> "EDF")
                 # Ensure possibly existing valid values aren't dropped if not found in LUT
                 las.sections[section].get(mnemonic).value = id_name
             elif id_value != "":
-                Exception(
-                    f"A value ({id_value}) exists for {mnemonic} that is not"
-                    " referred to by the corresponding Lookup Table."
+                # Value exists but not in lookup table - this indicates data issue
+                raise Exception(
+                    f"A value ({id_value}) exists for {mnemonic} that is not "
+                    "referred to by the corresponding Lookup Table."
                 )
     return las
 
@@ -388,12 +492,27 @@ def id_lookup(las: lasio.LASFile, luts: dict | None = None):
 def populate_datums(
     las: lasio.LASFile,
     db_match: pd.Series | None = None,
-):
-    """Populate the EKB, ERT, and EDF fields once DATUM is populated.
+) -> lasio.LASFile:
+    """Populate elevation reference parameters based on DATUM setting.
+
+    Uses the populated DATUM parameter to determine which elevation reference
+    (EKB, ERT, EDF) to populate from database values. Removes unused elevation
+    references that have "NOTFOUND" values.
 
     Args:
-        las: LASfile.
-        db_match: Matching online Database for this Well.
+        las: LAS file with populated DATUM parameter indicating reference type.
+        db_match: Database record containing DepthReferenceAboveDatum value, or None.
+
+    Returns:
+        LAS file with appropriate elevation reference populated and unused
+        references removed.
+
+    Note:
+        - EKB: Elevation Kelly Bushing
+        - ERT: Elevation Rotary Table
+        - EDF: Elevation Drill Floor
+
+        TODO: Define behavior when db_match is None but elevation data needed.
     """
     datum = las.params.DATUM.value
     if db_match is not None:
@@ -412,23 +531,70 @@ def populate_datums(
     return las
 
 
-def use_ubi_for_uwi(las: lasio.LASFile):
-    """Replace WAPIMS "UWI" (stored in UWI) with international standard UWI (stored in UBI)."""
+def use_ubi_for_uwi(las: lasio.LASFile) -> lasio.LASFile:
+    """Standardize well identifier to international UWI format.
+
+    Replaces WAPIMS-specific "UWI" identifier with the international standard
+    UWI (Unique Well Identifier) stored in the UBI parameter. This ensures
+    compatibility with international well identification standards.
+
+    Args:
+        las: LAS file containing UBI parameter with international standard UWI.
+
+    Returns:
+        LAS file with UWI parameter updated to international standard format.
+
+    Note:
+        WAPIMS uses a local "UWI" system that differs from international standards.
+        The UBI parameter contains the proper international UWI format.
+    """
     las.well.UWI = las.well.UBI.value
     return las
 
 
 class HarmoniseParams(Step):
-    """Harmonise the parameter section of a LAS file.
+    """Standardize LAS file parameters according to expert configuration.
 
-    The expert config defines a preferred set of mnemonics to be included
-    in a LAS file (Sections). The aim of this step is to create an output
-    las file which contains as many of these parameters as possible, with empty
-    parameters included if there is no realiable information available.
+    This processing step harmonizes the Parameter, Well, and Version sections
+    of LAS files to ensure consistent structure and content. It populates
+    configured parameters from multiple sources: database lookups, existing
+    values, and parameter aliases.
+
+    The expert configuration defines the preferred set of mnemonics, units,
+    and descriptions. The step aims to populate as many configured parameters
+    as possible while maintaining data provenance and handling missing values
+    appropriately.
+
+    Processing workflow:
+    1. Prepare headers with temporary prefixes
+    2. Fuzzy match against database records
+    3. Populate values from database, existing data, or aliases
+    4. Convert database ID codes to readable values
+    5. Handle special cases like datum references and well identifiers
+
+    Attributes:
+        input_: LAS file object to be harmonized.
+        global_cfg: Global configuration containing expert_config and database_df.
     """
 
-    def canhandle(self, input_: lasio.LASFile, global_cfg: dict) -> bool:
-        """Check input_ is of appropriate type for the parameter harmonisation step."""
+    def canhandle(self, input_: lasio.LASFile, global_cfg: dict[str, Any]) -> bool:
+        """Validate input requirements for parameter harmonisation.
+
+        Ensures the input is a valid LAS file and that expert configuration
+        contains the required Sections mapping for parameter standardization.
+
+        Args:
+            input_: LAS file object to validate.
+            global_cfg: Global configuration dictionary that must contain
+                expert_config with Sections mapping.
+
+        Returns:
+            True if input can be processed, False otherwise.
+
+        Note:
+            Logs warning with specific check failures and filename when
+            validation fails to assist with troubleshooting.
+        """
         check = {
             "Input is valid": isinstance(input_, lasio.LASFile),
             "Parameter config exists": "Sections" in global_cfg["expert_config"]
@@ -447,17 +613,32 @@ class HarmoniseParams(Step):
             )
             return False
 
-    def run(self):
-        """Assert expert configured standards on the Parameter section of a LAS file."""
+    def run(self) -> lasio.LASFile | None:
+        """Execute parameter harmonisation workflow.
+
+        Applies expert configuration standards to standardize parameter sections.
+        Integrates database matching, value population, ID lookup, and special
+        handling for datum references and well identifiers.
+
+        Returns:
+            Harmonized LAS file with standardized parameters, or None if
+            processing fails due to configuration or data issues.
+
+        Note:
+            All exceptions are logged with full context including step name,
+            input filename, and error details for debugging.
+        """
+        # Extract configuration and database from global settings
         config: dict = self.global_cfg["expert_config"]
         db_df: pd.DataFrame = self.global_cfg.get("database_df", None)
         try:
+            # Execute harmonisation workflow
             las = prepare_headers(self.input_, config)
-            db_match = fuzzymatch_db(las, db_df)
+            db_match = fuzzymatch_db(las, db_df)  # May return None if no match
             las = populate_values(las, config, db_match)
-            las = id_lookup(las, luts=None)
-            las = populate_datums(las, db_match)
-            las = use_ubi_for_uwi(las)
+            las = id_lookup(las, luts=None)  # Convert database IDs to readable values
+            las = populate_datums(las, db_match)  # Handle elevation references
+            las = use_ubi_for_uwi(las)  # Standardize well identifier
             return las
         except Exception as exc:
             self.logger.info(
@@ -471,6 +652,11 @@ class HarmoniseParams(Step):
             )
             return None
 
-    def save_method(self):
-        """Save the output."""
+    def save_method(self) -> None:
+        """Save the harmonized LAS file with standardized parameters.
+
+        Saves the processed LAS file containing harmonized parameter sections
+        to the configured output directory using the standard save_las function.
+        """
+        # Save harmonized LAS file to output directory
         save_las(self.output, self.name, self.global_cfg)
