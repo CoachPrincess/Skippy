@@ -27,6 +27,9 @@ dependencies = [
   'lasio==0.31',
   'wellpathpy==0.5',
   'scipy~=1.14',
+  'utm~=0.8',
+  'fuzzywuzzy~=0.18',
+  'python-levenshtein~=0.27',
 ]
 
 [project.optional-dependencies]
@@ -36,16 +39,35 @@ dev = [
   'pytest==8.1.1',
   'pytest-cov==5.0.0',
   'twine',
+  'ruff',
+  'mypy',
+  'pre-commit',
 ]
-docs = ['sphinx', 'sphinx-rtd-theme']
+docs = ['sphinx',
+  'sphinx-rtd-theme',
+  'sphinx-autodoc-typehints',
+  'sphinx-autobuild',
+  'sphinx-copybutton',
+  'ipython',
+  'myst-parser',
+  'linkify-it-py',
+  ]
 tests = ['pytest==8.1.1', 'pytest-cov==5.0.0']
-internal = ['geo_digital_tools==0.1.2']
+internal = ['geo_digital_tools']
 
 [project.urls]
 Homepage = "https://github.com/Geological-Survey-of-Western-Australia"
 Issues = "https://github.com/Geological-Survey-of-Western-Australia/issues"
 
 [tool.setuptools_scm]
+
+[tool.ruff]
+# Exclude files that don't need strict documentation
+extend-exclude = [
+    "*.ipynb",           # Jupyter notebooks
+    "*_demo.py",         # Demo scripts
+    "demonstration.ipynb"
+]
 
 [tool.ruff.lint]
 select = ["D"]
