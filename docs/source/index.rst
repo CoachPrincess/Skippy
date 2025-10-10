@@ -17,6 +17,7 @@ Documentation Guide
 1. :doc:`installation` → Install Skippy
 2. :doc:`basic_usage` → Run your first processing job
 3. :doc:`configuration` → Customise for your needs
+4. :doc:`custom_steps` → Extending Skippy 
 
 **Need help?** Check :doc:`troubleshooting` for common issues.
 
@@ -32,6 +33,8 @@ Documentation Guide
    :maxdepth: 2
    :caption: Understanding Skippy
 
+   concepts
+   custom_steps
    background
    architecture
 
