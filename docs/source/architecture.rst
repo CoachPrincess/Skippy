@@ -83,8 +83,8 @@ Pipeline Steps
 The pipeline executes seven sequential steps. Each step receives the output from the previous step and passes its result to the next.
 
 0. **SafeReadLas** - Validates and reads LAS files with error handling
-1. **HarmoniseParams** - Standardizes well parameters using WAPIMS lookup
-2. **HarmoniseCurves** - Harmonizes curve metadata and mnemonics
+1. **HarmoniseParams** - Standardises well parameters using WAPIMS lookup
+2. **HarmoniseCurves** - Harmonises curve metadata and mnemonics
 3. **MergeCurves** - Consolidates duplicate curves based on quality metrics
 4. **ConvertUnits** - Converts lat/lon to UTM coordinates
 5. **DeSurvey** - Calculates 3D wellpath using wellpathpy
@@ -101,11 +101,11 @@ Data Flow Architecture
 Pipeline Execution
 ^^^^^^^^^^^^^^^^^^
 
-The ``Process`` framework automatically manages data flow between steps. Users only need to initialize and start the process:
+The ``Process`` framework automatically manages data flow between steps. Users only need to Initialise and start the process:
 
 .. code-block:: python
 
-   # Initialize process with input file
+   # Initialise process with input file
    process = cygnet.Process("Skippy", input_=Path("data/well.las"), ...)
 
    # Add all steps
@@ -162,7 +162,7 @@ Skippy uses a hierarchical configuration with three layers:
 
 2. **Database Connections** (``configs/gdt_wapims_*.json``)
 
-   * ``gdt_wapims_view_wells.json`` - Parameter harmonization (Step 1)
+   * ``gdt_wapims_view_wells.json`` - Parameter harmonisation (Step 1)
    * ``gdt_wapims_survey.json`` - Deviation survey data (Step 5)
 
 3. **Runtime Parameters** - Passed to ``Process`` initialization

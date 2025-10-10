@@ -108,7 +108,7 @@ def prepare_headers(
     las: lasio.LASFile,
     cfg: dict[str, Any],
 ) -> lasio.LASFile:
-    """Set up configured LAS file headers with standardized units and descriptions.
+    """Set up configured LAS file headers with standardised units and descriptions.
 
     Creates temporary headers with prefix ``temp_`` to ensure correct ordering during
     the harmonisation process. This function handles the Version, Well, and Parameter
@@ -116,7 +116,7 @@ def prepare_headers(
 
     Processing steps:
 
-    1. Configured items existing in LAS are preserved and standardized
+    1. Configured items existing in LAS are preserved and standardised
     2. Configured items missing from LAS will be populated in later steps
     3. Unconfigured items are marked for deletion after value extraction
 
@@ -141,7 +141,7 @@ def prepare_headers(
             # Preserve existing value from original header
             prior_value = las.sections[section].get(mnemonic, "").value
 
-            # Create temporary header with standardized configuration
+            # Create temporary header with standardised configuration
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
             temp_section.value = prior_value
             temp_section.unit = cfg["Units"].get(mnemonic, "")
@@ -532,7 +532,7 @@ def populate_datums(
 
 
 def use_ubi_for_uwi(las: lasio.LASFile) -> lasio.LASFile:
-    """Standardize well identifier to international UWI format.
+    """Standardise well identifier to international UWI format.
 
     Replaces WAPIMS-specific "UWI" identifier with the international standard
     UWI (Unique Well Identifier) stored in the UBI parameter. This ensures
@@ -553,9 +553,9 @@ def use_ubi_for_uwi(las: lasio.LASFile) -> lasio.LASFile:
 
 
 class HarmoniseParams(Step):
-    """Standardize LAS file parameters according to expert configuration.
+    """Standardise LAS file parameters according to expert configuration.
 
-    This processing step harmonizes the Parameter, Well, and Version sections
+    This processing step harmonises the Parameter, Well, and Version sections
     of LAS files to ensure consistent structure and content. It populates
     configured parameters from multiple sources: database lookups, existing
     values, and parameter aliases.
@@ -573,7 +573,7 @@ class HarmoniseParams(Step):
     5. Handle special cases like datum references and well identifiers
 
     Attributes:
-        input_: LAS file object to be harmonized.
+        input_: LAS file object to be harmonised.
         global_cfg: Global configuration containing expert_config and database_df.
     """
 
@@ -616,12 +616,12 @@ class HarmoniseParams(Step):
     def run(self) -> lasio.LASFile | None:
         """Execute parameter harmonisation workflow.
 
-        Applies expert configuration standards to standardize parameter sections.
+        Applies expert configuration standards to standardise parameter sections.
         Integrates database matching, value population, ID lookup, and special
         handling for datum references and well identifiers.
 
         Returns:
-            Harmonized LAS file with standardized parameters, or None if
+            Harmonised LAS file with standardised parameters, or None if
             processing fails due to configuration or data issues.
 
         Note:
@@ -638,7 +638,7 @@ class HarmoniseParams(Step):
             las = populate_values(las, config, db_match)
             las = id_lookup(las, luts=None)  # Convert database IDs to readable values
             las = populate_datums(las, db_match)  # Handle elevation references
-            las = use_ubi_for_uwi(las)  # Standardize well identifier
+            las = use_ubi_for_uwi(las)  # Standardise well identifier
             return las
         except Exception as exc:
             self.logger.info(
@@ -653,10 +653,10 @@ class HarmoniseParams(Step):
             return None
 
     def save_method(self) -> None:
-        """Save the harmonized LAS file with standardized parameters.
+        """Save the harmonised LAS file with standardised parameters.
 
-        Saves the processed LAS file containing harmonized parameter sections
+        Saves the processed LAS file containing harmonised parameter sections
         to the configured output directory using the standard save_las function.
         """
-        # Save harmonized LAS file to output directory
+        # Save harmonised LAS file to output directory
         save_las(self.output, self.name, self.global_cfg)

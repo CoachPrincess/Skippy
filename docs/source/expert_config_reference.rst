@@ -24,7 +24,7 @@ These mnemonics appear in the LAS ``~Version`` header and control file parsing b
 
 - ``VERS`` – LAS format version (preserved from input, e.g. 2.0, 3.0)
 - ``WRAP`` – Wrap mode flag (preserved from input, ``YES``/``NO``)
-- ``DLM`` – Data delimiter (standardized to ``SPACE`` for consistency)
+- ``DLM`` – Data delimiter (standardised to ``SPACE`` for consistency)
 
 Well Section
 ^^^^^^^^^^^^

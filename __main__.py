@@ -3,7 +3,7 @@
 This executes a 7-stage processing pipeline:
  - Step 0: SafeReadLas - File validation and safe LAS reading
  - Step 1: HarmoniseParams - Parameter standardization using WAPIMS database
- - Step 2: HarmoniseCurves - Curve metadata harmonization and cleanup
+ - Step 2: HarmoniseCurves - Curve metadata harmonisation and cleanup
  - Step 3: MergeCurves - Merge overlapping curves based on quality
  - Step 4: ConvertUnits - Coordinate conversion (lat/lon to UTM)
  - Step 5: DeSurvey - 3D well path calculation using deviation survey
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     def concurrent_process(input_: Path) -> object:
         """Process a single LAS file through the complete 7-stage pipeline.
 
-        This function initializes a Cygnet Process with all required configurations,
+        This function initialises a Cygnet Process with all required configurations,
         adds the 7 processing steps in sequence, executes the pipeline, and logs
         the results. It handles both successful completion and failure scenarios.
 
@@ -86,7 +86,7 @@ if __name__ == "__main__":
             Exception: Any exception raised by individual processing steps.
             These are logged but not re-raised by this function.
         """
-        # Initialize the Cygnet Process with all required configurations
+        # Initialise the Cygnet Process with all required configurations
         skippy_process = cygnet.Process(
             "Skippy",
             input_=input_,

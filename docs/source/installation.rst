@@ -1,7 +1,7 @@
 Quickstart Guide
 ==================
 
-This comprehensive installation guide covers different user types, operating systems, and organizational contexts.
+This comprehensive installation guide covers different user types, operating systems, and organisational contexts.
 
 Requirements
 -------------

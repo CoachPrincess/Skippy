@@ -16,9 +16,9 @@ logger = logging.getLogger(__name__)
 
 
 class HarmoniseCurves(Step):
-    """Harmonize curve metadata and remove redundant curves.
+    """Harmonise curve metadata and remove redundant curves.
 
-    This processing step standardizes curve mnemonics to preferred aliases and
+    This processing step standardises curve mnemonics to preferred aliases and
     removes redundant curves based on expert configuration. It ensures consistent
     curve naming across different logging operators and removes lower-ranked
     duplicate curves while preserving the highest quality data.
@@ -29,7 +29,7 @@ class HarmoniseCurves(Step):
     3. Updates curve descriptions with standard text and provenance
 
     Attributes:
-        input_: LAS file object to be harmonized.
+        input_: LAS file object to be harmonised.
         global_cfg: Global configuration containing expert_config with curve aliases.
     """
 
@@ -103,12 +103,12 @@ class HarmoniseCurves(Step):
     def run(self) -> lasio.LASFile | None:
         """Execute curve harmonisation workflow.
 
-        Applies expert configuration standards to standardize curve mnemonics and
+        Applies expert configuration standards to standardise curve mnemonics and
         remove redundant curves. The process ensures consistent naming across
         different logging operators and preserves only the highest quality curves.
 
         Returns:
-            Harmonized LAS file with standardized curve mnemonics and descriptions,
+            Harmonised LAS file with standardised curve mnemonics and descriptions,
             or None if processing fails due to configuration or data issues.
 
         Note:
@@ -137,9 +137,9 @@ class HarmoniseCurves(Step):
             return None
 
     def save_method(self) -> None:
-        """Save the harmonized LAS file with standardized curve metadata.
+        """Save the harmonised LAS file with standardised curve metadata.
 
-        Saves the processed LAS file containing harmonized curve mnemonics and
+        Saves the processed LAS file containing harmonised curve mnemonics and
         descriptions to the configured output directory using the standard save_las
         function.
         """
@@ -180,7 +180,7 @@ def gen_file_name(las: lasio.LASFile) -> str:
 def set_curve_mnemonic(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASFile:
     """Rename curve mnemonics to preferred aliases from expert configuration.
 
-    Standardizes curve names by replacing various operator-specific mnemonics with
+    Standardises curve names by replacing various operator-specific mnemonics with
     configured preferred aliases. The original mnemonic is preserved in a temporary
     attribute for later use in curve descriptions.
 
@@ -218,7 +218,7 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASF
 
 
 def set_curve_descriptions(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASFile:
-    """Update curve descriptions with standardized text and provenance information.
+    """Update curve descriptions with standardised text and provenance information.
 
     Applies configured standard descriptions to curves and appends the original
     source mnemonic for data provenance. This function must be called after

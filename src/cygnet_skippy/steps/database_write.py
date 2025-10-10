@@ -16,7 +16,7 @@ class WritetoDatabase(Step):
     """Write processed LAS data to SQLite database.
 
     This final processing step extracts key logging curves (GR, X_LOC, Y_LOC, Z_LOC)
-    from the harmonized LAS file and writes them to a SQLite database for analysis.
+    from the harmonised LAS file and writes them to a SQLite database for analysis.
     The database provides a structured format for querying and analyzing multiple
     wells' gamma ray and positional data.
 
