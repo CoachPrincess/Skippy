@@ -55,7 +55,7 @@ Essential References
 
 For a walkthrough of the processing pipeline and code snippets that set up each `Step`, see :doc:`basic_usage`. The quick-start guide already covers:
 
-- Full pipeline breakdown (Steps 0–6) and their responsibilities
+- Full pipeline breakdown (Steps 0-6) and their responsibilities
 - Example `cygnet.Process` setup showing how to inspect ``step_history``
 - Guidance on enabling or disabling intermediate saves (`save=True`)
 

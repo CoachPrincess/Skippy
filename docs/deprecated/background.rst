@@ -1,4 +1,4 @@
-Background Overview
+Background Overview (Deprecated)
 ===================
 
 This chapter groups Skippy's background material in one place. It summarises how LAS files are structured, why petrophysical measurements vary between vendors, and how the expert configuration standardises datasets during processing.
@@ -20,12 +20,12 @@ Petrophysical Background
 
 Legacy logging vendors use different curve names, units, and ranges. Skippy standardises to a core set of canonical curves:
 
-* **Gamma ray (GR)** – natural radioactivity, typically 0–200 API
-* **Caliper (CAL)** – borehole diameter, usually 6–20 inches
-* **Bulk density (DENS)** – g/cm³ formation density estimate
-* **Neutron porosity (NEUT)** – porosity proxy measured in PU or %
-* **Resistivity suite (RESD1/RESD2/RESM/RESS)** – deep to shallow resistivity
-* **Spectral gamma (POTA/THOR/URAN)** – elemental abundance indicators
+* **Gamma ray (GR)** - natural radioactivity, typically 0-200 API
+* **Caliper (CAL)** - borehole diameter, usually 6-20 inches
+* **Bulk density (DENS)** - g/cm³ formation density estimate
+* **Neutron porosity (NEUT)** - porosity proxy measured in PU or %
+* **Resistivity suite (RESD1/RESD2/RESM/RESS)** - deep to shallow resistivity
+* **Spectral gamma (POTA/THOR/URAN)** - elemental abundance indicators
 
 Additional context, including standard ranges and alias lists, is preserved in :doc:`petrophysical_background` for readers who need a deeper refresher.
 
@@ -59,8 +59,8 @@ Related Reading
 
 For more detailed information on these topics:
 
-* :doc:`LAS_file_structure` – Detailed breakdown of LAS 2.0 sections and common data pathologies
-* :doc:`petrophysical_background` – Extended primer on petrophysical logging concepts and workflows
-* :doc:`domain_knowledge` – Full narrative of vendor variations and harmonisation rules encoded in Skippy
+* :doc:`LAS_file_structure` - Detailed breakdown of LAS 2.0 sections and common data pathologies
+* :doc:`petrophysical_background` - Extended primer on petrophysical logging concepts and workflows
+* :doc:`domain_knowledge` - Full narrative of vendor variations and harmonisation rules encoded in Skippy
 
 These documents are optional reading for users who want to understand the domain knowledge behind Skippy's configuration.

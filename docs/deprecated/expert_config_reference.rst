@@ -22,45 +22,45 @@ Version Section
 
 These mnemonics appear in the LAS ``~Version`` header and control file parsing behavior. They are processed by ``prepare_headers`` along with Well and Parameter sections.
 
-- ``VERS`` – LAS format version (preserved from input, e.g. 2.0, 3.0)
-- ``WRAP`` – Wrap mode flag (preserved from input, ``YES``/``NO``)
-- ``DLM`` – Data delimiter (standardised to ``SPACE`` for consistency)
+- ``VERS`` - LAS format version (preserved from input, e.g. 2.0, 3.0)
+- ``WRAP`` - Wrap mode flag (preserved from input, ``YES``/``NO``)
+- ``DLM`` - Data delimiter (standardised to ``SPACE`` for consistency)
 
 Well Section
 ^^^^^^^^^^^^
 
 Standard well header keys ordered as they should appear in the output LAS file. Values are populated by ``populate_values`` using source priority: (1) database matches, (2) original LAS headers, (3) parameter alias lookups.
 
-- ``STRT`` – Start depth of log (typically metres)
-- ``STOP`` – End depth of log
-- ``STEP`` – Depth increment between samples
-- ``NULL`` – Null value flag used in the data section
-- ``COMP`` – Operating company
-- ``WELL`` – Well name
-- ``FLD`` – Field or prospect name
-- ``LOC`` – Location description (e.g. basin)
-- ``PROV`` – Province or regional descriptor
-- ``CNTY`` – County (typically left blank)
-- ``STAT`` – State or territory
-- ``CTRY`` – Country (typically left blank)
-- ``SRVC`` – Logging service company
-- ``DATE`` – Logging or completion date
-- ``API`` – API well identifier (typically left blank)
-- ``UWI`` – Unique well identifier
-- ``UBI`` – Unique borehole identifier
-- ``BOREHOLE`` – Borehole/wellbore name
-- ``LATI`` – Surface latitude (decimal degrees)
-- ``LONG`` – Surface longitude (decimal degrees)
-- ``XCOORD`` – Projected easting (calculated later by ``ConvertUnits``)
-- ``YCOORD`` – Projected northing (calculated later by ``ConvertUnits``)
-- ``SRVR`` – Service run identifier
-- ``DMF`` – Drilling measurement datum reference
-- ``LMF`` – Logging measurement datum reference
-- ``CS`` – Casing size or configuration
-- ``CDD`` – Drilling casing depth
-- ``CDL`` – Logging casing depth
-- ``TDD`` – Total drilled depth
-- ``TD`` – Total logged depth
+- ``STRT`` - Start depth of log (typically metres)
+- ``STOP`` - End depth of log
+- ``STEP`` - Depth increment between samples
+- ``NULL`` - Null value flag used in the data section
+- ``COMP`` - Operating company
+- ``WELL`` - Well name
+- ``FLD`` - Field or prospect name
+- ``LOC`` - Location description (e.g. basin)
+- ``PROV`` - Province or regional descriptor
+- ``CNTY`` - County (typically left blank)
+- ``STAT`` - State or territory
+- ``CTRY`` - Country (typically left blank)
+- ``SRVC`` - Logging service company
+- ``DATE`` - Logging or completion date
+- ``API`` - API well identifier (typically left blank)
+- ``UWI`` - Unique well identifier
+- ``UBI`` - Unique borehole identifier
+- ``BOREHOLE`` - Borehole/wellbore name
+- ``LATI`` - Surface latitude (decimal degrees)
+- ``LONG`` - Surface longitude (decimal degrees)
+- ``XCOORD`` - Projected easting (calculated later by ``ConvertUnits``)
+- ``YCOORD`` - Projected northing (calculated later by ``ConvertUnits``)
+- ``SRVR`` - Service run identifier
+- ``DMF`` - Drilling measurement datum reference
+- ``LMF`` - Logging measurement datum reference
+- ``CS`` - Casing size or configuration
+- ``CDD`` - Drilling casing depth
+- ``CDL`` - Logging casing depth
+- ``TDD`` - Total drilled depth
+- ``TD`` - Total logged depth
 
 Parameter Section
 ^^^^^^^^^^^^^^^^^
@@ -71,11 +71,11 @@ Elevation Reference Parameters
 """"""""""""""""""""""""""""""
 
 
-- ``EDF`` – Derrick floor elevation
-- ``EKB`` – Kelly bushing elevation
-- ``ERT`` – Rotary table elevation
-- ``EGL`` – Ground level elevation
-- ``DATUM`` – Logging datum reference (EDF/EKB/ERT code)
+- ``EDF`` - Derrick floor elevation
+- ``EKB`` - Kelly bushing elevation
+- ``ERT`` - Rotary table elevation
+- ``EGL`` - Ground level elevation
+- ``DATUM`` - Logging datum reference (EDF/EKB/ERT code)
 
 .. note::
    **DATUM Parameter**: Undergoes automatic ID-to-code conversion (database values 1→EDF, 2→EKB, 3→ERT) and is critical for elevation calculations in Step 5 (DeSurvey). See :ref:`Database ID Conversion (id_lookup) <config-id-lookup>` in :doc:`configuration` for full details.
@@ -83,50 +83,50 @@ Elevation Reference Parameters
 Location & Datum Parameters
 """""""""""""""""""""""""""
 
-- ``WDEP`` – Water depth at well location
-- ``PD`` – Elevation datum (e.g. Australian Height Datum)
-- ``GDAT`` – Coordinate reference system identifier
+- ``WDEP`` - Water depth at well location
+- ``PD`` - Elevation datum (e.g. Australian Height Datum)
+- ``GDAT`` - Coordinate reference system identifier
 
 Temperature & Time Parameters
 """""""""""""""""""""""""""""
 
-- ``SHT`` – Surface hole temperature
-- ``BHT`` – Bottom-hole temperature
-- ``TLAB`` – Tool at bottom time
-- ``TCS`` – Time after circulating
+- ``SHT`` - Surface hole temperature
+- ``BHT`` - Bottom-hole temperature
+- ``TLAB`` - Tool at bottom time
+- ``TCS`` - Time after circulating
 
 Drilling Fluid Properties
 """""""""""""""""""""""""
 
 **Mud Resistivity**:
 
-- ``RM`` – Mud resistivity at surface
-- ``RMT`` – Temperature for mud resistivity measurement
-- ``MSS`` – Mud sample source
-- ``RMB`` – Mud resistivity at bottom-hole temperature
+- ``RM`` - Mud resistivity at surface
+- ``RMT`` - Temperature for mud resistivity measurement
+- ``MSS`` - Mud sample source
+- ``RMB`` - Mud resistivity at bottom-hole temperature
 
 **Mud Filtrate Resistivity**:
 
-- ``RMF`` – Mud filtrate resistivity
-- ``RMFT`` – Temperature for mud filtrate resistivity
-- ``MFSS`` – Mud filtrate sample source
-- ``RMFB`` – Mud filtrate resistivity at bottom-hole temperature
+- ``RMF`` - Mud filtrate resistivity
+- ``RMFT`` - Temperature for mud filtrate resistivity
+- ``MFSS`` - Mud filtrate sample source
+- ``RMFB`` - Mud filtrate resistivity at bottom-hole temperature
 
 **Mud Cake Resistivity**:
 
-- ``RMC`` – Mud cake resistivity
-- ``RMCT`` – Temperature for mud cake resistivity
-- ``MCSS`` – Mud cake sample source
-- ``RMCB`` – Mud cake resistivity at bottom-hole temperature
+- ``RMC`` - Mud cake resistivity
+- ``RMCT`` - Temperature for mud cake resistivity
+- ``MCSS`` - Mud cake sample source
+- ``RMCB`` - Mud cake resistivity at bottom-hole temperature
 
 **Fluid Properties**:
 
-- ``DFT`` – Drilling fluid type
-- ``DFD`` – Drilling fluid density
-- ``BSAL`` – Brine or mud salinity
-- ``DFV`` – Drilling fluid viscosity
-- ``PH`` – Fluid pH
-- ``DF`` – Drilling fluid fluid-loss measurement
+- ``DFT`` - Drilling fluid type
+- ``DFD`` - Drilling fluid density
+- ``BSAL`` - Brine or mud salinity
+- ``DFV`` - Drilling fluid viscosity
+- ``PH`` - Fluid pH
+- ``DF`` - Drilling fluid fluid-loss measurement
 
 Curve Alias Groups
 ^^^^^^^^^^^^^^^^^^
@@ -677,8 +677,8 @@ Further Reading
 
 **Related documentation:**
 
-- :doc:`configuration` – How configuration files are loaded and used
-- :doc:`domain_knowledge` – Geological context and industry standards
-- :doc:`basic_usage` – Examples showing configuration in action
-- :doc:`troubleshooting` – Debugging configuration-related errors
-- :doc:`architecture` – Processing pipeline steps that use this configuration
+- :doc:`configuration` - How configuration files are loaded and used
+- :doc:`domain_knowledge` - Geological context and industry standards
+- :doc:`basic_usage` - Examples showing configuration in action
+- :doc:`troubleshooting` - Debugging configuration-related errors
+- :doc:`architecture` - Processing pipeline steps that use this configuration
