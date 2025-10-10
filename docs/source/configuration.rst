@@ -4,18 +4,17 @@ Configuration
 Overview
 --------
 
-Skippy uses a configuration-driven approach where expert domain knowledge and processing parameters are externalized to JSON configuration files. This design allows for easy customization without code changes. If you need a refresher on the domain concepts that underpin these files, start with :doc:`background`.
-
-Configuration Files
--------------------
+Skippy uses a configuration-driven approach where subject matter expert rules are captured in JSON configuration files.
+This design allows for easy customisation of the harmonisation approach, without changing the code.
+If you need a refresher on the domain concepts that underpin these files, start with :doc:`background`.
 
 Skippy uses two types of configuration files:
 
-**Expert Domain Configuration:**
+**Expert Domain Configuration (Provided):**
 
-- ``configs/skippy_expert_config.json`` - Core harmonisation rules (curve aliases, parameter aliases, units, descriptions)
+- ``configs/skippy_expert_config.json`` - Core harmonisation rules (curve aliases, parameter aliases, units, descriptions). This file can be adjusted to suit other data harmonisation needs.
 
-**Database Configurations:**
+**Database Configurations (Optional):**
 
 - ``configs/gdt_wapims_view_wells.json`` - Well parameter lookup (Step 1). These need to be designed to suit other databases if used.
 - ``configs/gdt_wapims_survey.json`` - Deviation survey data (Step 5). These need to be designed to suit other databases if used.
@@ -23,16 +22,109 @@ Skippy uses two types of configuration files:
 .. note::
    For external users without WAPIMS access, see :ref:`config-non-wapims` for alternative data sources.
 
+SME Configuration
+-----------------
+
+``configs/skippy_expert_config.json`` contains the domain-specific rules to apply to each LAS file.
+Because it is a JSON document, it is important to ensure valid syntax when editing the file - Using an IDE such as VS Code can help here.
+
+**Config keys:**
+
+- **Sections**: Define the mnemonics used and their order for each section.
+
+  - **Version**: Define which mnemonics to include in ~Version.
+  - **Well**: Define which mnemonics to include in ~Well.
+  - **Parameter**: Define which mnemonics to include in ~Parameter.
+  - **Curve_alias**: Define which mnemonics to include in ~Curves, AND the "aliased" mnemonics that can be used to populate the them.
+
+- **Param_alias**: Define which "aliased" mnemonics can be used to populate the canonical mnemonics specified in Sections["Parameter"].
+- **Units**: Define the preferred units for each configured mnemonic.
+- **Descriptions**:  Define the preferred descrition for each configured mnemonic. Note the original mnemonic, unit and description will be stored in the final output description.
+
+.. note:: 
+  - In the ~V, ~W, ~P sections, the config specifies the standard set of mnemonics, those that cannot be populated are dropped.
+
+  - In the ~C section, the data are more variable. Curves that directly match the top level curve or are an alias (e.g. `EHGR` and `BGCGHC` are both an alias of `GR`), will be included in the output as `GR`.
+
+.. warning:: 
+  Curves that are not present in the configuration will be removed from the output.
+
+.. warning:: 
+  Throughout this project, an *alias* refers to another measure of the same petrophysical concept.
+  Exactness is not guaranteed. 
+  
+
+.. See :doc:`expert_config_reference` for complete mnemonic lists.
+
+An example SME config is as follows::
+
+   {
+       "metric_distance": true,
+       "Sections": {
+           "Version": ["VERS", "WRAP", "DLM"],
+           "Well": ["STRT", "STOP", "STEP", "NULL", "COMP", "WELL", "FLD", "LOC", ...],
+           "Parameter": ["EDF", "EKB", "ERT", "EGL", "DATUM", "WDEP", "PD", ...],
+           "Curve_alias": {
+               "DEPTH": ["DEPT", "DEPTH", "TDEP", "T DEPTH", "TDPTH", "TOT DEPTH", ...],
+               "BS": ["BS"],
+               "GR": ["EHGR", "EHGR_STGC", "HGR", "ECGR", "CGR", "GR", ...],
+               "CAL": ["HCAL", "HCAL_ADT", "CALI", "CALIPER", "CAL", "CALL", ...],
+               "DENS": ["HROM", "RHOM", "DNC", "RHOC", "RHOB", "DENS", ...],
+               ...
+           }
+       },
+       "Param_alias": {
+           "TDD": ["TDD", "TDD1", "ADD", "DD", "DRIL"],
+           "BHT": ["BHT", "BHT1", "MRT", "TMAX", "XTP", "BLT", ...],
+           "CDL": ["CDL","CDL1","CSGL","CBL","CBL1","CSGL", ...],
+           ...
+       },
+       "Units": {
+           "DEPTH": "m",
+           "CAL": "in",
+           "DENS": "g/c3",
+           ...
+       },
+       "Descriptions": {
+           "DEPTH": "Depth",
+           "CAL": "Caliper",
+           "DENS": "Density",
+           ...
+       }
+   }
+
+
+Database Configuration
+----------------------
+
+Database configs use the geo_digital_tools framework with SQLAlchemy.
+Documentation for geo-digital-tools are available at https://github.com/Geological-Survey-of-Western-Australia.
+
+Well metadata are queried using the ``gdt_wapims_view_wells.json`` config, and used as a source of truth to add or replace values in the ~W and ~P sections.
+
+Well survey data are queried using the ``gdt_wapims_survey.json`` config, and used for desurvey calculation, an optional final step.
+
+The SQL database connection is handled by SQLAlchemy, which requires a valid connection url.
+The typical form is ``dialect+driver://username:password@host:port/database``
+See https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls for details.
+
+.. tip::
+   Test your database connection with ``cygnet_skippy.steps.common.load_wapims_data()`` to verify SQLAlchemy settings.
+
 .. _config-non-wapims:
 
 Non-WAPIMS Environments
------------------------
+^^^^^^^^^^^^^^^^^^^^^^^
 
-External users can run Skippy without WAPIMS by providing alternative data sources:
+External users can run Skippy without a WAPIMS database connection by providing alternative data sources. 
+Note that mnemonics in the provided SME config suit those found in the WAPIMS database extract, and may need adjusting for those used in your data.
 
 **Option 1: Local Database**
 
-Point ``sqlalchemy.url`` in config files to a local SQL Server or SQLite instance. Only columns in ``mnemonics`` need to be populated.
+Point ``sqlalchemy.url`` in config files to a local SQL Server or SQLite instance.
+Then, configure the SQL query by following `geo-digital-tools documentation`_.
+
+.. _geo-digital-tools documentation: https://https://github.com/Geological-Survey-of-Western-Australia/
 
 **Option 2: Pre-loaded DataFrames**
 
@@ -44,7 +136,7 @@ Load your own pandas DataFrames with the required schema:
 
    # Load data from CSV or other sources
    params_df = pd.read_csv("local_params.csv")
-   survey_df = pd.read_csv("local_survey.csv")
+   survey_df = pd.read_excel("local_survey.xlsx")
 
    # Pass to Process
    process = cygnet.Process(
@@ -62,231 +154,50 @@ Load your own pandas DataFrames with the required schema:
 
 **Without Database Data:**
 
-- Step 1 (HarmoniseParams) requires ``database_df`` - passing ``None`` will fail
-- Step 5 (DeSurvey) requires ``survey_df`` - without it, Step 6 will also fail
-- Either provide minimal DataFrames or remove dependent steps
+.. attention::
+  Presently (prior release):
 
-Expert Configuration
---------------------
-
-``configs/skippy_expert_config.json`` contains domain-specific rules::
-
-   {
-       "metric_distance": true,
-       "Sections": {
-           "Version": ["VERS", "WRAP", "DLM"],
-           "Well": ["STRT", "STOP", "STEP", "NULL", "COMP", "WELL", "FLD", "LOC", ...],
-           "Parameter": ["EDF", "EKB", "ERT", "EGL", "DATUM", "WDEP", "PD", ...],
-           "Curve_alias": {
-               "DEPTH": ["DEPT", "DEPTH", "TDEP", "T DEPTH", "TDPTH", "TOT DEPTH", ...],
-               "BS": ["BS"],
-               "GR": ["EHGR", "EHGR_STGC", "HGR", "ECGR", "CGR", "GR", ...],
-               "CAL": ["HCAL", "HCAL_ADT", "CALI", "CALIPER", "CAL", "CALL", ...],
-               "DTC": ["DTBC", "DTCO", "DT-P", "DTCC", "DTC", "CLSS", ...],
-               "DTS": ["DTSH", "DTSM", "DTS", "DT-S", "DTSD", ...],
-               "DENS": ["HROM", "RHOM", "DNC", "RHOC", "RHOB", "DENS", ...],
-               ...
-           }
-       },
-       "Param_alias": {
-           "TDD": ["TDD", "TDD1", "ADD", "DD", "DRIL"],
-           "BHT": ["BHT", "BHT1", "MRT", "TMAX", "XTP", "BLT", ...],
-           "RM": ["RM", "RMS", "ARM", "RMUD", "DFR", ...],
-           "CDD": ["CDD","CDD1","CSGD","CBD","CBD1","CBD2", ...],
-           "CDL": ["CDL","CDL1","CSGL","CBL","CBL1","CSGL", ...],
-           ...
-       },
-       "Units": {
-           "DEPTH": "m",
-           "CAL": "in",
-           "DENS": "g/c3",
-           "DCOR": "g/c3",
-           "DTC": "us/ft",
-           ...
-       },
-       "Descriptions": {
-           "DEPTH": "Depth",
-           "CAL": "Caliper",
-           "DENS": "Density",
-           ...
-       }
-   }
-
-**Key Sections:**
-
-- **Sections.Curve_alias**: Maps alternative curve names to standard names (first entry is canonical)
-- **Param_alias**: Parameter name mappings
-- **Units**: Standard units for each curve
-- **Descriptions**: Human-readable descriptions
-
-See :doc:`expert_config_reference` for complete mnemonic lists.
-
-Database Configurations
------------------------
-
-Database configs use the geo_digital_tools framework with SQLAlchemy:
-
-**Well Parameters** (``gdt_wapims_view_wells.json``)::
-
-   {
-       "sqlalchemy": {
-           "sqlalchemy.url": "mssql+pyodbc://?driver=ODBC+Driver+17+for+SQL+Server",
-           "sqlalchemy.echo": "False"
-       },
-       "statement_configs": {
-           "selection": {
-               "Table1": ["COMP_name", "WELL_name", "FLD_name", "UWI_name", "UBI_name", ...],
-               "Table2": ["TD_name"]
-           },
-           "mnemonics": {
-               "Table1": {
-                   "COMP_name": "COMP",
-                   "WELL_name": "WELL",
-                   "FLD_name": "FLD",
-                   "UWI_name": "UWI",
-                   "UBI_name": "UBI",
-                   ...
-               },
-               "Table2": {
-                   "TD_name": "TD"
-               }
-           }
-       }
-   }
-
-**Survey Data** (``gdt_wapims_survey.json``)::
-
-   {
-       "sqlalchemy": {
-           "sqlalchemy.url": "mssql+pyodbc://?driver=ODBC+Driver+17+for+SQL+Server",
-           "sqlalchemy.echo": "False"
-       },
-       "statement_configs": {
-           "selection": {
-               "DeviationSurveyPoint": ["MD", "TVD", "Azimuth", "Inclination", "Latitude", "Longitude"],
-               "DeviationSurvey": ["BoreholeId"]
-           },
-           "joins": [...],
-           "aliases": {
-               "DeviationSurvey": "s",
-               "DeviationSurveyPoint": "p"
-           }
-       }
-   }
-
-.. tip::
-   Test your database connection with ``cygnet_skippy.steps.common.load_wapims_data()`` to verify SQLAlchemy settings.
+  - Step 1 (HarmoniseParams) requires ``database_df`` - passing ``None`` will fail.
+  - Step 5 (DeSurvey) requires ``survey_df`` - without it, Step 6 will also fail.
+  - We aim to resolve these before releasing v1.
 
 .. _config-id-lookup:
 
 Database ID Conversion
-----------------------
+^^^^^^^^^^^^^^^^^^^^^^
 
-The ``id_lookup`` mechanism in Step 1 converts database ID values to readable codes.
-
-**DATUM Parameter:**
-
-WAPIMS ``DepthReferenceId`` values are converted to:
-
-- ``1`` → ``EDF`` (Drill Floor)
-- ``2`` → ``EKB`` (Kelly Bushing)
-- ``3`` → ``ERT`` (Rotary Table)
-
-Step 1 uses the ``DATUM`` value to populate the corresponding elevation reference (EDF, EKB, or ERT) from ``DepthReferenceAboveDatum``.
+Databases can use look-up tables for IDs.
+In the case of WAPIMS, the stored value for DATUM is an integer, not a useful string.
+The ``harmonise_params.id_lookup`` function converts database ID values to readable codes.
 
 .. note::
-   The lookup table is currently hardcoded in ``harmonise_params.py``. Future versions may externalize this to the expert config.
+   The lookup table is currently hardcoded in ``harmonise_params.py``.
+   Future versions may externalise this to the expert config.
+
+The harmonise_params Step populates values into the mnemonics, then uses the ``DATUM`` value to populate the appropriate elevation reference (EDF, EKB, or ERT) with the value of ``DepthReferenceAboveDatum``.
+
 
 Configuration Reference
 -----------------------
 
-.. list-table:: Configuration usage by step
-   :header-rows: 1
-   :widths: 15 35 50
-
-   * - Step
-     - Configuration
-     - Purpose
-   * - Step 0
-     - ``skippy_expert_config.json``
-     - Initial validation
-   * - Step 1
-     - ``gdt_wapims_view_wells.json``, expert config (Param_alias, Units)
-     - Query WAPIMS, convert IDs, harmonize parameters
-   * - Step 2
-     - Expert config (Curve_alias, Descriptions)
-     - Harmonize curve metadata
-   * - Step 3
-     - Expert config (Curve_alias)
-     - Merge duplicate curves
-   * - Step 4
-     - Well header (LATI, LONG)
-     - Calculate UTM coordinates
-   * - Step 5
-     - ``gdt_wapims_survey.json``, DATUM parameter
-     - Retrieve survey, calculate wellpath
-   * - Step 6
-     - Output directory
-     - Write to SQLite
-
-.. list-table:: Expert configuration fields
-   :header-rows: 1
-   :widths: 20 30 50
-
-   * - Field
-     - Type
-     - Purpose
-   * - ``metric_distance``
-     - boolean
-     - Reserved for future use
-   * - ``Sections.Version``
-     - array
-     - Version header mnemonics
-   * - ``Sections.Well``
-     - array
-     - Well header mnemonics
-   * - ``Sections.Parameter``
-     - array
-     - Parameter mnemonics (includes DATUM)
-   * - ``Sections.Curve_alias``
-     - object
-     - Curve name mappings (first = canonical)
-   * - ``Param_alias``
-     - object
-     - Parameter name mappings
-   * - ``Units``
-     - object
-     - Standard units
-   * - ``Descriptions``
-     - object
-     - Human-readable descriptions
-
-Working with Configuration
---------------------------
-
-**Loading Configuration:**
-
-.. code-block:: python
-
-   import json
-   from pathlib import Path
-
-   with open("configs/skippy_expert_config.json") as f:
-       config = json.load(f)
-
-   # Access curve aliases
-   curve_aliases = config["Sections"]["Curve_alias"]
-   gr_aliases = curve_aliases["GR"]  # ["EHGR", "HGR", ...]
-
-   # Access parameter aliases
-   param_aliases = config["Param_alias"]
-   tdd_aliases = param_aliases["TDD"]  # ["TDD", "TDD1", ...]
-
-**Key Points:**
-
-- Curve aliases: ``config["Sections"]["Curve_alias"]["GR"]``
-- Parameter aliases: ``config["Param_alias"]["TDD"]``
-- Alias lists are ordered by preference (first = canonical)
-- Required sections: ``Sections``, ``Param_alias``, ``Units``
++-------------------+------------------------------------------------------+-----------------------------------------------+
+| Step              | Configuration                                        | Purpose of config                             |
++===================+======================================================+===============================================+
+| SafeReadLas       | Variable: ``__main__.py`` ``data_path``              | Define input folder containing LAS files      |
++-------------------+------------------------------------------------------+-----------------------------------------------+
+| HarmoniseParams   | | Config: Well parameter lookup ``params_cfg_path``  | | Define database connection for metadata     |
+|                   | | Config: SME Config                                 | | Define which metadata to include            |
++-------------------+------------------------------------------------------+-----------------------------------------------+
+| HarmoniseCurves   | Config: SME Config                                   | Configure Curve aliases, descriptions         |
++-------------------+------------------------------------------------------+-----------------------------------------------+
+| MergeCurves       | Config: SME Config                                   | Configure priority of Curves                  |
++-------------------+------------------------------------------------------+-----------------------------------------------+
+| ConvertUnits      | Config: SME Config ``metric_distance``               | (Future use for depth unit harmonisation)     |
++-------------------+------------------------------------------------------+-----------------------------------------------+
+| DeSurvey          | Config: Well survey lookup ``gdt_wapims_survey.json``| Define survey database connection             |
++-------------------+------------------------------------------------------+-----------------------------------------------+
+| WritetoDatabase   | Variable: ``__main__.py`` ``output_dir``             | | Define where output SQL database is saved   |
+|                   |                                                      | | Saved columns are hardcoded in the run step |
++-------------------+------------------------------------------------------+-----------------------------------------------+
 
 For detailed mnemonic definitions, see :doc:`expert_config_reference`.

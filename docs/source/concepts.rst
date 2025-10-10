@@ -16,7 +16,7 @@ Data or configs that do not conform to the checks will cause that Step to fail, 
 .. _Extending:
 
 Extending Skippy
------------
+----------------
 
 Skippy is currently used to clean large volumes of LAS *metadata*, for integration of many wells in large scale studies.
 No *data* validation steps are included, but these could be added to the pipeline.

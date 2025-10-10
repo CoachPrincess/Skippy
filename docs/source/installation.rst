@@ -1,4 +1,4 @@
-Quickstart Guide
+Installation
 ==================
 
 This comprehensive installation guide covers different user types, operating systems, and organisational contexts.
@@ -6,56 +6,16 @@ This comprehensive installation guide covers different user types, operating sys
 Requirements
 -------------
 
-* **Python**: 3.11 or higher (required)
+* **Python**: 3.11 or higher
 * **Git**: For cloning the repository
-* **IDE/text editor**: Desired IDE/text editor, eg. Visual Studio Code
-* **Operating System**: Windows 10/11, macOS 10.15+, or Linux (Ubuntu 18.04+)
-* **Database Access**: ccess to WAPIMS database (for full functionality)
-
-.. note::
-   
-   Recommended VS Code extensions:
-    - Python
-    - Gitlens
-    - Ruff
-
+* **IDE/text editor**: To modify the Steps or Process, eg. Visual Studio Code
+* **Operating System**: Developed and tested on Windows, other OS are presumed functinoal.
+* **Database Access**: Access to WAPIMS database or extract (for full functionality). Other databases are configurable.
 
 User Installation
 --------------------
 
-GSWA Users
-~~~~~~~~~~
-
-GSWA users have special installation procedures and paths.
-
-**Windows (GSWA Standard)**
-
-.. code-block:: powershell
-
-   # Set execution policy (if needed)
-   Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-
-   # Navigate to GSWA workspace
-   cd C:\workplace\projects
-
-   # Clone repository
-   git clone https://github.com/Geological-Survey-of-Western-Australia/skippy.git
-   cd skippy
-
-   # Create virtual environment in designated GSWA location
-   py -3.11 -m venv C:\workplace\environment\.virtualenvs\skippy
-
-   # Activate environment
-   C:\workplace\environment\.virtualenvs\skippy\Scripts\activate
-
-   # Install package
-   pip install .
-
-
-Non GSWA External Users
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-**Windows (External Users)**
+**Windows**
 
 .. code-block:: powershell
 
@@ -79,7 +39,7 @@ Non GSWA External Users
    # Install package
    pip install .
 
-**macOS (External Users)**
+**macOS**
 
 .. code-block:: bash
 
@@ -99,36 +59,6 @@ Non GSWA External Users
 
    # Install package
    pip install .
-
-
-**Linux (External Users)**
-
-.. code-block:: bash
-
-   # Update package manager (Ubuntu/Debian)
-   sudo apt update
-   sudo apt install python3.11 python3.11-venv git
-
-   # Or for RedHat/CentOS
-   # sudo yum install python3.11 python3.11-venv git
-
-   # Create project directory
-   mkdir -p ~/projects/skippy-project
-   cd ~/projects/skippy-project
-
-   # Clone repository
-   git clone https://github.com/Geological-Survey-of-Western-Australia/skippy.git
-   cd skippy
-
-   # Create virtual environment
-   python3.11 -m venv ./.venv
-
-   # Activate environment
-   source ./.venv/bin/activate
-
-   # Install package
-   pip install .
-
 
 Developer Installation
 -----------------------
@@ -151,13 +81,11 @@ Install optional dependency groups as needed:
    pip install .[dev]      # Development tools
    pip install .[docs]     # Documentation building
    pip install .[tests]    # Testing only
-   pip install .[internal] # GSWA internal tools
 
    # macOS/Linux (use quotes)
    pip install '.[dev]'
    pip install '.[docs]'
    pip install '.[tests]'
-   pip install '.[internal]'
 
 Testing
 ~~~~~~~
@@ -184,15 +112,7 @@ Testing
 Code Quality
 ~~~~~~~~~~~~
 
-Use Ruff for linting and formatting with Google docstring conventions:
-
-.. code-block:: bash
-
-   # Check code style and lint
-   ruff check
-
-   # Auto-format code
-   ruff format
+This project uses the Black formatter and Mypy via the Ruff tool.
 
 Building Documentation
 ~~~~~~~~~~~~~~~~~~~~~~~

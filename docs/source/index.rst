@@ -1,11 +1,7 @@
-.. image:: https://img.shields.io/badge/python-3.11+-blue.svg
+..  
+   image:: https://img.shields.io/badge/python-3.11+-blue.svg
    :target: https://www.python.org/downloads/
    :alt: Python 3.11+
-
-.. image:: https://img.shields.io/badge/license-Apache%202.0-blue.svg
-   :target: https://opensource.org/licenses/Apache-2.0
-   :alt: Apache 2.0 License
-
 
 .. include:: readme.rst
 
@@ -19,11 +15,13 @@ Documentation Guide
 3. :doc:`configuration` → Customise for your needs
 4. :doc:`custom_steps` → Extending Skippy 
 
-**Need help?** Check :doc:`troubleshooting` for common issues.
+..
+   **Need help?** Check :doc:`troubleshooting` for common issues.
 
 .. toctree::
    :maxdepth: 2
    :caption: Getting Started
+   :hidden:
 
    installation
    basic_usage
@@ -32,30 +30,36 @@ Documentation Guide
 .. toctree::
    :maxdepth: 2
    :caption: Understanding Skippy
+   :hidden:
 
    concepts
    custom_steps
+   LAS_file_structure
+..
    background
    architecture
 
-.. toctree::
-   :maxdepth: 2
-   :caption: Deep Dive (Optional Reading)
+.. 
+   .. toctree::
+      :maxdepth: 2
+      :caption: Deep Dive (Optional Reading)
+      :hidden:
 
-   LAS_file_structure
-   petrophysical_background
-   domain_knowledge
+      petrophysical_background
+      domain_knowledge
 
-.. toctree::
-   :maxdepth: 2
-   :caption: Reference
+   .. toctree::
+      :maxdepth: 2
+      :caption: Reference
+      :hidden:
 
-   expert_config_reference
-   troubleshooting
+      expert_config_reference
+      troubleshooting
 
 .. toctree::
    :maxdepth: 2
    :caption: API Documentation
+   :hidden:
 
    api/cygnet_skippy
 
