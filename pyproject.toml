@@ -1,25 +1,21 @@
 [build-system]
-requires = ["setuptools>=64", "setuptools_scm>=8"]
+requires = ["setuptools>=80", "setuptools_scm[simple]>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = 'skippy'
 dynamic = ["version"]
 description = "A package designed to harmonise wireline petrophysical logging data."
-authors = [
-  { name = "Geoscience Data Integrations Team - GSWA", email = "gdi.contact@demirs.wa.gov.au" },
-]
-
 readme = "README.md"
-requires-python = ">=3.11"
-license = { file = 'LICENSE' }
-
+authors = [{ name = "Geoscience Data Integrations Team - GSWA", email = "gdi.contact@demirs.wa.gov.au" }]
 classifiers = [
+  "Development Status :: 4 - Beta",
   "Programming Language :: Python :: 3",
-  "License :: OSI Approved :: Apache 2.0",
-  "Operating System :: OS Independent",
 ]
+license = "GPL-3.0-only"
+license-files = ["LICEN[CS]E*", "COPYING"]
 
+requires-python = ">=3.11"
 dependencies = [
   'tqdm~=4.66',
   'pandas~=2.2',
@@ -58,8 +54,6 @@ internal = ['geo_digital_tools']
 [project.urls]
 Homepage = "https://github.com/Geological-Survey-of-Western-Australia"
 Issues = "https://github.com/Geological-Survey-of-Western-Australia/issues"
-
-[tool.setuptools_scm]
 
 [tool.ruff]
 # Exclude files that don't need strict documentation
