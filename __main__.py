@@ -23,21 +23,24 @@ from tqdm import tqdm
 import cygnet_skippy as skippy
 from cygnet_skippy.steps.common import load_wapims_data
 
+data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
+output_dir = Path("C:/workplace/projects/skippy/outputs")
+sme_config_path = Path("configs/skippy_expert_config.json")
+params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # For param harmonsing
+desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # For desurvey
+
 if __name__ == "__main__":
     # Configuration and Setup
-    output_dir: Path = Path("C:/workplace/projects/skippy/outputs")
     output_dir.mkdir(exist_ok=True, parents=True)
 
     logger = gdt.use_gdt_logging(
         name="cygnet_skippy",
-        log_dir="C:/workplace/projects/skippy/outputs",
+        log_dir=output_dir,
         use_excepthook=True,
         gdtprocess_format="%(asctime)s: %(name)s:%(lineno)s | %(levelname)s | %(message)s",
     )
 
     # Load WAPIMS Database Configuration
-    params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # For param harm
-    desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # For desurvey
     params_df, desurvey_df = load_wapims_data(params_cfg_path, desurvey_cfg_path)
 
     # Validate database connections - ensure data was loaded if configs exist
@@ -49,12 +52,10 @@ if __name__ == "__main__":
         )
 
     # Load Expert Configuration and Input Data
-    sme_config_path = Path("configs/skippy_expert_config.json")
     sme_config: dict[str, object] = json.loads(
         sme_config_path.read_text(encoding="utf-8")
     )
 
-    data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
     data_files = list(data_path.rglob("*.las"))
     data_file_batches = itertools.batched(data_files, 1024)
 
@@ -63,9 +64,7 @@ if __name__ == "__main__":
     step_1 = skippy.HarmoniseParams("Step_1_HarmoniseParams", save=True)
     step_2 = skippy.HarmoniseCurves("Step_2_MetaDataValidation", save=True)
     step_3 = skippy.MergeCurves("Step_3_CurveMerging", save=True)
-    step_4 = skippy.ConvertUnits(
-        "Step_4_CalculateUnits", save=False
-    )  # No save for unit conversion
+    step_4 = skippy.ConvertUnits("Step_4_CalculateUnits", save=False)
     step_5 = skippy.DeSurvey("Step_5_Desurvey", save=True)
     step_6 = skippy.WritetoDatabase("Step_6_DB_Load")
 
@@ -99,14 +98,13 @@ if __name__ == "__main__":
         )
 
         # Add all 7 processing steps in sequence
-        # logger.info(f'Processing "{_input.name}"')
-        skippy_process.addstep(step=step_0)  # File validation
-        skippy_process.addstep(step=step_1)  # Parameter harmonization
-        skippy_process.addstep(step=step_2)  # Curve harmonization
-        skippy_process.addstep(step=step_3)  # Curve merging
-        skippy_process.addstep(step=step_4)  # Unit conversion
-        skippy_process.addstep(step=step_5)  # Desurvey calculation
-        skippy_process.addstep(step=step_6)  # Database write
+        skippy_process.addstep(step_0)  # File validation
+        skippy_process.addstep(step_1)  # Parameter harmonisation
+        skippy_process.addstep(step_2)  # Curve harmonisation
+        skippy_process.addstep(step_3)  # Curve merging
+        skippy_process.addstep(step_4)  # Unit conversion
+        skippy_process.addstep(step_5)  # Desurvey calculation
+        skippy_process.addstep(step_6)  # Database write
 
         # Execute the complete processing pipeline
         result = skippy_process.start()
