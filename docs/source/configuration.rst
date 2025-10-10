@@ -17,10 +17,8 @@ Skippy uses two types of configuration files:
 
 **Database Configurations:**
 
-- ``configs/gdt_wapims_view_wells.json`` - Well parameter lookup (Step 1)
-- ``configs/gdt_wapims_survey.json`` - Deviation survey data (Step 5)
-- ``configs/gdt_wapims_metadata.json`` - Reserved for future use (not used)
-- ``configs/gdt_geodata_config.json`` - Legacy template (not used)
+- ``configs/gdt_wapims_view_wells.json`` - Well parameter lookup (Step 1). These need to be designed to suit other databases if used.
+- ``configs/gdt_wapims_survey.json`` - Deviation survey data (Step 5). These need to be designed to suit other databases if used.
 
 .. note::
    For external users without WAPIMS access, see :ref:`config-non-wapims` for alternative data sources.
