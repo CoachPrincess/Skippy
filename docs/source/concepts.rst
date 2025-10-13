@@ -25,9 +25,9 @@ To do this, define a new ``Step`` subclass and include it at the end of the ``Pr
 
 Adding a new Step is detailed in :doc:`custom_steps`.
 
-.. _Performance:
+.. _parallel:
 
-Performance
+Parallel Processing
 -----------
 Each LAS file is independently processed. 
 This enables parallel processing, controlled through variables in the ``__main__.py`` script.

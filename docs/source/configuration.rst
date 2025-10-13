@@ -7,11 +7,18 @@ Overview
 Skippy uses a configuration-driven approach where subject matter expert rules are captured in JSON configuration files.
 This design allows for easy customisation of the harmonisation approach, without changing the code.
 
+.. warning:: 
+  Throughout this project, an *alias* refers to another measure of the same petrophysical property, determined by the SME's requirements.
+  Exactness is not guaranteed.
+
 Skippy uses two types of configuration files:
 
 **Expert Domain Configuration (Provided):**
 
-- ``configs/skippy_expert_config.json`` - Core harmonisation rules (curve aliases, parameter aliases, units, descriptions). This file can be adjusted to suit other data harmonisation needs.
+- ``configs/skippy_expert_config.json`` - Core harmonisation rules (curve aliases, parameter aliases, units, descriptions). 
+
+.. tip::
+  The file provided at https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v1.0.0/configs/sme_config.json can be adjusted to suit other data harmonisation needs.
 
 **Database Configurations (Optional):**
 
@@ -19,7 +26,9 @@ Skippy uses two types of configuration files:
 - ``configs/gdt_wapims_survey.json`` - Deviation survey data (Step 5). These need to be designed to suit other databases if used.
 
 .. note::
-   For external users without WAPIMS access, see :ref:`config-non-wapims` for alternative data sources.
+   For users with petrophysical database access in addition to their LAS files, see :ref:`config-db` for alternative data sources.
+
+.. _sme_config:
 
 SME Configuration
 -----------------
@@ -46,52 +55,51 @@ Because it is a JSON document, it is important to ensure valid syntax when editi
   - In the ~C section, the data are more variable. Curves that directly match the top level curve or are an alias (e.g. `EHGR` and `BGCGHC` are both an alias of `GR`), will be included in the output as `GR`.
 
 .. warning:: 
-  Curves that are not present in the configuration will be removed from the output.
-
-.. warning:: 
-  Throughout this project, an *alias* refers to another measure of the same petrophysical concept.
-  Exactness is not guaranteed. 
-  
+  Curves with mnemonics that are not present in the SME configuration will be removed from the harmonised LAS file.
 
 .. See :doc:`expert_config_reference` for complete mnemonic lists.
 
-An example SME config is as follows::
+An example SME config is as follows. Top level *Curve_alias* and *Param_alias* keys are the SME configured mnemonic, which will be used in output LAS files.
+List items for each *_alias* are the configured *aliases* and will be renamed accordingly.
+For example, ``GR`` has the aliases ``[EHGR, EHGR_STGC, ... GR]``.
+Including itself as a mnemonic ensures correct behaviour -- ideally, the list of aliases is ordered by SME preference. 
 
-   {
-       "metric_distance": true,
-       "Sections": {
-           "Version": ["VERS", "WRAP", "DLM"],
-           "Well": ["STRT", "STOP", "STEP", "NULL", "COMP", "WELL", "FLD", "LOC", ...],
-           "Parameter": ["EDF", "EKB", "ERT", "EGL", "DATUM", "WDEP", "PD", ...],
-           "Curve_alias": {
-               "DEPTH": ["DEPT", "DEPTH", "TDEP", "T DEPTH", "TDPTH", "TOT DEPTH", ...],
-               "BS": ["BS"],
-               "GR": ["EHGR", "EHGR_STGC", "HGR", "ECGR", "CGR", "GR", ...],
-               "CAL": ["HCAL", "HCAL_ADT", "CALI", "CALIPER", "CAL", "CALL", ...],
-               "DENS": ["HROM", "RHOM", "DNC", "RHOC", "RHOB", "DENS", ...],
-               ...
-           }
-       },
-       "Param_alias": {
-           "TDD": ["TDD", "TDD1", "ADD", "DD", "DRIL"],
-           "BHT": ["BHT", "BHT1", "MRT", "TMAX", "XTP", "BLT", ...],
-           "CDL": ["CDL","CDL1","CSGL","CBL","CBL1","CSGL", ...],
-           ...
-       },
-       "Units": {
-           "DEPTH": "m",
-           "CAL": "in",
-           "DENS": "g/c3",
-           ...
-       },
-       "Descriptions": {
-           "DEPTH": "Depth",
-           "CAL": "Caliper",
-           "DENS": "Density",
-           ...
-       }
-   }
+.. code-block:: json 
 
+  {
+      "metric_distance": true,
+      "Sections": {
+          "Version": ["VERS", "WRAP", "DLM"],
+          "Well": ["STRT", "STOP", "STEP", "NULL", "COMP", "WELL", "FLD", "LOC"],
+          "Parameter": ["EDF", "EKB", "ERT", "EGL", "DATUM", "WDEP", "PD"],
+          "Curve_alias": {
+              "DEPTH": ["DEPT", "DEPTH", "TDEP", "T DEPTH", "TDPTH", "TOT DEPTH"],
+              "BS": ["BS"],
+              "GR": ["EHGR", "EHGR_STGC", "HGR", "ECGR", "CGR", "GR"],
+              "CAL": ["HCAL", "HCAL_ADT", "CALI", "CALIPER", "CAL", "CALL"],
+              "DENS": ["HROM", "RHOM", "DNC", "RHOC", "RHOB", "DENS"]
+          }
+      },
+      "Param_alias": {
+          "TDD": ["TDD", "TDD1", "ADD", "DD", "DRIL"],
+          "BHT": ["BHT", "BHT1", "MRT", "TMAX", "XTP", "BLT"],
+          "CDL": ["CDL","CDL1","CSGL","CBL","CBL1","CSGL"]
+      },
+      "Units": {
+          "DEPTH": "m",
+          "CAL": "in",
+          "DENS": "g/c3",
+      },
+      "Descriptions": {
+          "DEPTH": "Depth",
+          "CAL": "Caliper",
+          "DENS": "Density",
+      }
+  }
+
+.. note::
+  Skippy still requires an SME to determine which curve names are used in their LAS data, and which properties they need to be aliased to.
+  A useful contribution would be a script that assists with this data exploration task.
 
 Database Configuration
 ----------------------
@@ -110,18 +118,19 @@ See https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls for detail
 .. tip::
    Test your database connection with ``cygnet_skippy.steps.common.load_wapims_data()`` to verify SQLAlchemy settings.
 
-.. _config-non-wapims:
+.. _config-db:
 
-Non-WAPIMS Environments
-^^^^^^^^^^^^^^^^^^^^^^^
+External Database Connections
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-External users can run Skippy without a WAPIMS database connection by providing alternative data sources. 
+Skippy can be powered-up with an external data source, such as a database connection. 
+For Skippy inside GSWA, this is the WAPIMS database, which was also used to develop the Skippy tool.
 Note that mnemonics in the provided SME config suit those found in the WAPIMS database extract, and may need adjusting for those used in your data.
 
 **Option 1: Local Database**
 
-Point ``sqlalchemy.url`` in config files to a local SQL Server or SQLite instance.
-Then, configure the SQL query by following `geo-digital-tools documentation`_.
+Point the ``sqlalchemy.url`` in the database config files to a local SQL Server or SQLite instance.
+Then, adjust the SQL query by following the `geo-digital-tools documentation`_.
 
 .. _geo-digital-tools documentation: https://https://github.com/Geological-Survey-of-Western-Australia/
 
@@ -133,7 +142,7 @@ Load your own pandas DataFrames with the required schema:
 
    import pandas as pd
 
-   # Load data from CSV or other sources
+   # Load data from CSV, excel, or other sources
    params_df = pd.read_csv("local_params.csv")
    survey_df = pd.read_excel("local_survey.xlsx")
 
@@ -153,7 +162,7 @@ Load your own pandas DataFrames with the required schema:
 
 **Without Database Data:**
 
-.. attention::
+.. danger::
   Presently (prior release):
 
   - Step 1 (HarmoniseParams) requires ``database_df`` - passing ``None`` will fail.

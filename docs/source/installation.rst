@@ -1,43 +1,60 @@
 Installation
-==================
+============
 
-This comprehensive installation guide covers different user types, operating systems, and organisational contexts.
+This installation guide covers different user types and organisational contexts.
+Basic usage of Skippy can be performed entirely with the gswa-skippy project installed from pip and the SME config available on GitHub.
+More advanced usage of Skippy requires cloning the repository and adjusting the Steps in the code.
 
 Requirements
--------------
+------------
 
-* **Python**: 3.11 or higher
-* **Git**: For cloning the repository
-* **IDE/text editor**: To modify the Steps or Process, eg. Visual Studio Code
-* **Operating System**: Developed and tested on Windows, other OS are presumed functinoal.
-* **Database Access**: Access to WAPIMS database or extract (for full functionality). Other databases are configurable.
-
-User Installation
---------------------
+Basic
+^^^^^
+* **Python**: 3.11 or higher, with ``pip`` installed.
+* **Operating System**: Developed and tested on Windows, other OS are presumed functional.
 
 **Windows**
 
 .. code-block:: powershell
 
-   # Set execution policy (if needed)
+   # Set execution policy in Powershell (if needed)
    Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 
-   # Create project directory
-   mkdir C:\skippy-project
-   cd C:\skippy-project
+   # Create virtual environment
+   python -m venv .venv_skippy
+
+   # Activate environment
+   .venv_skippy\Scripts\activate
+
+   # Install skippy from pypi
+   pip install gswa_skippy
+
+Advanced
+^^^^^^^^
+
+* **Git**: For cloning the repository.
+* **IDE/text editor**: To modify the Steps or Process, eg. Visual Studio Code.
+* **Database Access**: Access to WAPIMS database or extract (for full functionality). Other databases are configurable.
+
+
+**Windows**
+
+.. code-block:: powershell
 
    # Clone repository
    git clone https://github.com/Geological-Survey-of-Western-Australia/skippy.git
    cd skippy
 
    # Create virtual environment
-   py -3.11 -m venv .\.venv
+   python -m venv .venv_skippy
 
    # Activate environment
-   .\.venv\Scripts\activate
+   .venv_skippy\Scripts\activate
 
-   # Install package
-   pip install .
+   # Install the local copy of skippy, in editable mode
+   pip install -e pyproject.toml
+
+
 
 **macOS**
 
@@ -58,20 +75,10 @@ User Installation
    source ./.venv/bin/activate
 
    # Install package
-   pip install .
-
-Developer Installation
------------------------
-
-For contributors and those modifying the code, follow the user installation steps above first, then install in development mode:
-
-.. code-block:: bash
-
-   # Install package
    pip install -e .
 
-Optional Dependencies
-~~~~~~~~~~~~~~~~~~~~~
+Developer Installation
+^^^^^^^^^^^^^^^^^^^^^^
 
 Install optional dependency groups as needed:
 
@@ -89,7 +96,8 @@ Install optional dependency groups as needed:
 
 Testing
 ~~~~~~~
-  This project uses the pytest framework for testing and pytest-cov for coverage reporting. Tests can be run via command line or VSCode testing panel.
+
+This project uses the pytest framework for testing and pytest-cov for coverage reporting. Tests can be run via command line or VSCode testing panel.
 
 .. code-block:: shell
 
@@ -112,7 +120,7 @@ Testing
 Code Quality
 ~~~~~~~~~~~~
 
-This project uses the Black formatter and Mypy via the Ruff tool.
+This project uses Mypy and the Black formatter via the Ruff tool.
 
 Building Documentation
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -130,3 +138,8 @@ Building Documentation
 
    # Build with live reload (auto-rebuild on changes)
    sphinx-autobuild docs/source docs/build/html
+
+Next Steps
+----------
+
+* :doc:`basic_usage` - Configure expert rules and database connections

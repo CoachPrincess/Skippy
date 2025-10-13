@@ -6,7 +6,7 @@ Skippy - Downhole Petrophysical Logging Harmonisation
 Scope
 -----
 
-Skippy is aimed at geoscience data stakeholders who manage petrophysical logging databases, and are undertaking data harmonisation efforts. 
+Skippy is aimed at geoscience data stakeholders who manage petrophysical logging data in LAS files and databases, and are undertaking data harmonisation efforts. 
 It can be used to create AI/ML ready datasets.
 
 Overview
@@ -22,20 +22,21 @@ Large amounts of metadata are also recorded, such as the location, time, and com
 Like most geoscience data, these records can be messy, with inadequate or incorrect information as well as variable naming conventions.
 Skippy exists to impose order on these data, by asserting a number of rules defined in a Subject Matter Expert configuration file.
 
-Key features
+Key Features
 ------------
 
-- Harmonises many files in independent processes
+- Harmonises LAS files
+- Customisable for SME requirements
 - Standardises mnemonics, descriptions, and other information
 - Harmonises Curve metadata and unit conversion
 - Helpful logging system to document code and data issues
-- Integration with WAPIMS (Western Australian Petroleum and Geothermal Information Management System)
 - Deviation survey calculations using wellpathpy
+- Integration with WAPIMS (Western Australian Petroleum and Geothermal Information Management System)
 
-The Expert Config
------------------
+Customisable by Subject Matter Experts
+--------------------------------------
 
-Skippy is developed closely with a petrophysical logging SME, and is designed to be adaptable to new configurations in other scientific contexts or in response to new data governance input.
+Skippy is developed closely with a petrophysical logging SME, and is designed to be adaptable to new configurations in other scientific contexts or in response to new data governance.
 The expert config captures the rules to assert on the las file contents.
 These include:
 
@@ -53,6 +54,7 @@ License and Acknowledgements
 ----------------------------
 
 This project utilises *lasio* https://pypi.org/project/lasio/ for document parsing and *wellpathpy* https://pypi.org/project/wellpathpy/ to compute deviation paths respectively.
+This project uses GSWA's companion package ``geo-digital-tools``.
 It does so without modification to the above packages.
 
 This project is subject to copyright.

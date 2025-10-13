@@ -9,9 +9,9 @@ Quick Start
 The primary starting point for Skippy is the ``__main__.py`` script.
 Several main user options exist:
 
-    - ``data_path`` - Location of your input LAS files.
+    - ``data_path`` - Location of your extracted input LAS files.
     - ``output_dir`` - Where to save resulting harmonised LAS files and logs.
-    - ``sme_config_path`` **(important!)** - Location of the SME configuration JSON file.
+    - ``sme_config_path`` **(important!)** - Location of the SME configuration JSON file. See :ref:`sme_config` for details.   
     - ``params_cfg_path`` `(optional)` - `geo-digital-tools` style SQL query JSON for database used to populate metadata fields.
     - ``desurvey_cfg_path`` `(optional)` - `geo-digital-tools` style SQL query JSON for database used for Desurvey calculation.
 
@@ -24,130 +24,148 @@ Once these options have been set, process LAS files through the steps by running
 .. tip::
    The ``__main__.py`` script and ``configs/`` in https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v1.0.0 reflect the configuration used for the Skippy data release.
 
-Processing Pipeline
--------------------
-
-Skippy processes LAS files through a pipeline of sequential steps.
-The steps are described in greater details in :doc:`api/cygnet_skippy.steps`.
-
-0. **SafeReadLas** - Validates and reads LAS files
-1. **HarmoniseParams** - Standardises parameters using WAPIMS
-2. **HarmoniseCurves** - Harmonises curve metadata and mnemonics
-3. **MergeCurves** - Consolidates duplicate curves
-4. **ConvertUnits** - Converts coordinates (LATI/LONG → XCOORD/YCOORD)
-5. **DeSurvey** - Calculates 3D wellpath using wellpathpy
-6. **WritetoDatabase** - Exports selected data to configured database
+The ``__main__.py`` Script
+---------------
 
 .. note::
-   **Database Requirements**: This example requires WAPIMS database access. External users without database access should modify the configuration accordingly.
+    This is a generalised summary of the ``__main__.py`` script available in the Skippy repository.
+    It is not expected to run.
 
-Batch Processing
-----------------
+User configuration
+^^^^^^^^^^^^^^^^^^
 
 .. code-block:: python
+    :linenos:
+    :lineno-start: 1
 
-   from pathlib import Path
-   from tqdm import tqdm
+    from pathlib import Path
+    from tqdm import tqdm
 
-   def process_batch(input_dir: Path, output_dir: Path,
-                     config: dict, params_df, desurvey_df, logger):
-       """Process all LAS files in a directory."""
-       las_files = list(input_dir.rglob("*.las"))
-       successful = 0
-       failed = 0
+    # User input variables
+    data_path=Path("./inputs")
+    output_dir=Path("./outputs")
+    sme_config_path = Path("configs/skippy_expert_config.json")
+    params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # Optional: For param harmonsing
+    desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # Optional: For desurvey
 
-       for las_file in tqdm(las_files, desc="Processing"):
-           try:
-               # Create fresh process for each file
-               process = cygnet.Process(
-                   "Skippy",
-                   input_=las_file,
-                   expert_config=config,
-                   output_dir=output_dir,
-                   database_df=params_df,
-                   survey_df=desurvey_df,
-                   logger=logger
-               )
+    # Load configs provided above
+    las_files = list(data_path.rglob("*.las"))
+    sme_config = json.loads(sme_config_path.read_text(encoding="utf-8"))
+    params_df = load_wapims_data(params_cfg_path)  # Example if metadata database is configured.
+    desurvey_df = None  # Example if no well survey database connection is available.
+    
 
-               # Add steps (create fresh instances)
-               for step in [
-                   skippy.SafeReadLas("Step_0_File_Validation", save=True),
-                   skippy.HarmoniseParams("Step_1_HarmoniseParams", save=True),
-                   skippy.HarmoniseCurves("Step_2_MetaDataValidation", save=True),
-                   skippy.MergeCurves("Step_3_CurveMerging", save=True),
-                   skippy.ConvertUnits("Step_4_CalculateUnits", save=False),
-                   skippy.DeSurvey("Step_5_Desurvey", save=True),
-                   skippy.WritetoDatabase("Step_6_DB_Load")
-               ]:
-                   process.addstep(step)
+Logging
+^^^^^^^
 
-               # Process file
-               result = process.start()
+The logging system is intended to generate reports that help prioritise code and data issues.
+For example, if files are failing due to an unknown mnemonic, the SME can focus on defining it within the SME config.
+To initialise the recommended logging system, call ``gdt.use_gdt_logging()`` near the top of the script. 
+Skippy also includes a custom exception hook which will log errors that cause the code to quit unexpectedly.
 
-               if "end" in process.step_history:
-                   successful += 1
-               else:
-                   failed += 1
-                   logger.error(f"Failed at: {list(process.step_history)[-1]}")
+.. code-block:: python
+    :linenos:
+    :lineno-start: 16
 
-           except Exception as e:
-               failed += 1
-               logger.error(f"Exception: {str(e)}")
+    logger = gdt.use_gdt_logging(
+        name="cygnet_skippy",
+        log_dir=output_dir,
+        use_excepthook=True,
+        gdtprocess_format="%(asctime)s: %(name)s:%(lineno)s | %(levelname)s | %(message)s",
+    )
 
-       print(f"Complete: {successful} successful, {failed} failed")
-       return successful, failed
+When processing fails, consult the logs in the output_dir:
 
-   # Example usage
-   # successful, failed = process_batch(
-   #     input_dir=Path("data/las_files"),
-   #     output_dir=Path("outputs"),
-   #     config=config,
-   #     params_df=params_df,
-   #     desurvey_df=desurvey_df,
-   #     logger=logger
-   # )
+1. Check ``gdt.log`` for program errors, and indication that issues are present in the KnownException log.
+   
+    e.g. ``2025-01-01 12:00:00,000: cygnet_skippy:84 | INFO | "Empress 1 & 1A.las" failed during: Step_1_HarmoniseParams. Check Known Exceptions log file.``
+
+2. Check ``KnownExceptions.log`` for detailed error information addressable by the SME.
+   
+    e.g. ``2025-01-01 12:00:00,000: cygnet_skippy."Empress 1 & 1A".Process.HarmoniseParams:463 | INFO | KnownException: -> ValueError("could not convert string to float: '1a'")``
+
+3. Examine intermediate outputs if ``save=True`` was used for that Step.
+
+Process and Steps
+^^^^^^^^^^^^^^^^^
+
+Skippy harmonises LAS files using a Process consisting of a pipeline of sequential steps.
+The steps are described in greater details in :doc:`api/cygnet_skippy.steps`.
+
+1. **SafeReadLas** - Validates and reads LAS files
+2. **HarmoniseParams** - Standardises parameters using WAPIMS
+3. **HarmoniseCurves** - Harmonises curve metadata and mnemonics
+4. **MergeCurves** - Consolidates duplicate curves
+5. **ConvertUnits** - Converts coordinates (LATI/LONG → XCOORD/YCOORD)
+6. **DeSurvey** - Calculates 3D wellpath using wellpathpy
+7. **WritetoDatabase** - Exports selected data to configured database
+
+.. note::
+
+    The example illustrates database access.
+    Users without database access should modify their configuration accordingly, by setting the database cfg_paths to ``None``.
+    In this example, the DeSurvey step would fail, unless the input LAS file already contains the appropriate survey data.
+
+.. code-block:: python
+    :linenos:
+    :lineno-start: 22
+
+    successful = 0
+    failed = 0
+
+    for las_file in tqdm(las_files, desc="Processing"):
+        try:
+            process = cygnet.Process(
+                "Skippy",
+                input_=las_file,
+                expert_config=sme_config,
+                output_dir=output_dir,
+                database_df=params_df,
+                survey_df=desurvey_df,
+                logger=logger,
+            )
+
+            # Add steps
+            for step in [
+                skippy.SafeReadLas("Step_0_File_Validation", save=True),
+                skippy.HarmoniseParams("Step_1_HarmoniseParams", save=True),
+                skippy.HarmoniseCurves("Step_2_MetaDataValidation", save=True),
+                skippy.MergeCurves("Step_3_CurveMerging", save=True),
+                skippy.ConvertUnits("Step_4_CalculateUnits", save=False),
+                skippy.DeSurvey("Step_5_Desurvey", save=True),
+                skippy.WritetoDatabase("Step_6_DB_Load")
+                # You can extend Skippy by adding new steps here.
+            ]:
+                process.addstep(step)
+
+            # Process file
+            result = process.start()
+
+            if "end" in process.step_history:
+                successful += 1
+            else:
+                failed += 1
+                logger.error(f"Failed at: {list(process.step_history)[-1]}")
+
+        except Exception as e:
+            failed += 1
+            logger.error(f"Exception: {str(e)}")
+
+    print(f"Complete: {successful} successful, {failed} failed. See logs for details.")
+
+.. tip::
+    Skippy will process all LAS files in the folder, one after the other.
+    To process more files at the same time, see :ref:`parallel`.
 
 Output Files
-------------
+^^^^^^^^^^^^
 
 Processing creates output files in the specified output directory:
 
-* **Intermediate Files**  *(outputs/Step_\*/)*: Resulting LAS files for Steps that have ``save=True``.
-* **Final LAS Files**: Harmonised output after all steps will be in the final step folder.
-* **Database**: Optionally written SQLite database containing configured data.
 * **Log Files**: ``gdt.log`` and ``KnownExceptions.log``
-
-Logging
--------
-
-Logs are written to the output directory:
-
-- ``gdt.log`` - Tracks issues with codebase, to be handled by a Developer.
-    
-    e.g. ``2025-01-01 12:00:00,000: cygnet_skippy:84 | INFO | "Empress 1 & 1A.las" failed during: Step_1_HarmoniseParams. Check Known Exceptions log file.``
-- ``KnownExceptions.log`` - Tracks issues with data, to be handled by an SME.
-    
-    e.g. ``2025-01-01 12:00:00,000: cygnet_skippy."Empress 1 & 1A".Process.HarmoniseParams:463 | INFO | KnownException: -> ValueError("could not convert string to float: '1a'")``
-
-To initialise this logging system, call use_gdt_logging() at the top of the script. 
-The custom exception hook will log errors that cause the code to quit unexpectedly.
-
-.. note:: The logging system is intended to be used to generate reports to help prioritise code and data issues resolution. For example, if 100 files fail step 1 due to an unknown mnemonic, the SME can focus on defining it.
-
-.. code-block:: python
-
-   logger = gdt.use_gdt_logging(
-       name="cygnet_skippy",
-       log_dir=output_dir,
-       use_excepthook=True,
-       gdtprocess_format="%(asctime)s: %(name)s:%(lineno)s | %(levelname)s | %(message)s"
-   )
-
-When processing fails:
-
-1. Check ``gdt.log`` for which file failed and at which step
-2. Check ``KnownExceptions.log`` for detailed error information
-3. Examine intermediate outputs if ``save=True`` was used
+* **Intermediate Files**  ``(outputs/Step_*/)``: Resulting LAS files for Steps that have ``save=True``.
+* **Final LAS Files**: Harmonised output after all steps are contained in the final step folder.
+* **Database**: Optionally written SQLite database containing configured data.
 
 Next Steps
 ----------
