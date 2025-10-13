@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile:
-    """Add Cartesian coord X, Y, Z curves to input_ lasfile.
+    """Add Cartesian coord X, Y, Z curves to ``input_`` lasfile.
 
     Calculates 3D well path using minimum curvature method based on survey data
     (measured depth, inclination, azimuth). Adds calculated X_LOC, Y_LOC, Z_LOC
