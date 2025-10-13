@@ -3,7 +3,7 @@ Important Concepts
 
 1. :ref:`validation`
 2. :ref:`Extending`
-3. :ref:`Performance`
+3. :ref:`parallel`
 
 .. _validation:
 
@@ -28,7 +28,7 @@ Adding a new Step is detailed in :doc:`custom_steps`.
 .. _parallel:
 
 Parallel Processing
------------
+-------------------
 Each LAS file is independently processed. 
 This enables parallel processing, controlled through variables in the ``__main__.py`` script.
 The considerations for number of threads to use are (in order):

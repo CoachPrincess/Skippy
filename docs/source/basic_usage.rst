@@ -25,7 +25,7 @@ Once these options have been set, process LAS files through the steps by running
    The ``__main__.py`` script and ``configs/`` in https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v1.0.0 reflect the configuration used for the Skippy data release.
 
 The ``__main__.py`` Script
----------------
+--------------------------
 
 .. note::
     This is a generalised summary of the ``__main__.py`` script available in the Skippy repository.

@@ -121,6 +121,8 @@ Because LAS files are captured under field conditions, several data quality prob
 
 Together these stages yield LAS files with consistent naming, complete metadata, and standardised coordinate information ready for reliable multi-well analysis and database storage.
 
-For full alias tables and quality thresholds, see :doc:`domain_knowledge`.
+.. 
+  For full alias tables and quality thresholds, see :doc:`domain_knowledge`.
 
-For detailed configuration of curve and parameter aliases, see :doc:`expert_config_reference`.
+.. 
+  For detailed configuration of curve and parameter aliases, see :doc:`expert_config_reference`.
