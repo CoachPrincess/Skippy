@@ -6,7 +6,6 @@ Overview
 
 Skippy uses a configuration-driven approach where subject matter expert rules are captured in JSON configuration files.
 This design allows for easy customisation of the harmonisation approach, without changing the code.
-If you need a refresher on the domain concepts that underpin these files, start with :doc:`background`.
 
 Skippy uses two types of configuration files:
 
@@ -199,5 +198,3 @@ Configuration Reference
 | WritetoDatabase   | Variable: ``__main__.py`` ``output_dir``             | | Define where output SQL database is saved   |
 |                   |                                                      | | Saved columns are hardcoded in the run step |
 +-------------------+------------------------------------------------------+-----------------------------------------------+
-
-For detailed mnemonic definitions, see :doc:`expert_config_reference`.
