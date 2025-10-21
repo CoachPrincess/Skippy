@@ -109,18 +109,6 @@ A typical LAS 2.0 file follows this structure:
 
 The Version, Well, and Curve sections are mandatory, while Parameter and Other sections are optional but commonly used.
 
-Common Data Issues
-------------------
-
-Because LAS files are captured under field conditions, several data quality problems are common:
-
-* **Inconsistent naming conventions** - Vendors use different mnemonics for the same curve. Skippy normalises these via the expert configuration's ``Curve_alias`` and ``Param_alias`` mappings (HarmoniseParams and HarmoniseCurves steps).
-* **Missing metadata** - Key well parameters (UWI, coordinates, elevation references like EKB/EDF/ERT) may be absent. The HarmoniseParams step fills these fields by combining existing LAS values with database lookups or user-supplied DataFrames.
-* **Unit inconsistencies** - The same measurement can be logged in different units. The HarmoniseCurves and MergeCurves steps standardise metadata and resolve duplicates, while the ConvertUnits step derives consistent spatial coordinates from LATI/LONG.
-* **Data gaps, nulls, and duplicate curves** - Tools may produce gaps or multiple curve versions. The MergeCurves step merges indexed duplicates (e.g. GR, GR:1, GR:2) by filling gaps from multiple sources, ensuring downstream analysis handles a single consolidated curve per alias.
-
-Together these stages yield LAS files with consistent naming, complete metadata, and standardised coordinate information ready for reliable multi-well analysis and database storage.
-
 .. 
   For full alias tables and quality thresholds, see :doc:`domain_knowledge`.
 

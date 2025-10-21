@@ -32,6 +32,7 @@ Documentation Guide
    :caption: Understanding Skippy
    :hidden:
 
+   understanding
    concepts
    custom_steps
    LAS_file_structure
@@ -62,6 +63,7 @@ Documentation Guide
    :hidden:
 
    api/cygnet_skippy
+   changelog
 
 .. toctree::
    :maxdepth: 2

@@ -5,11 +5,11 @@ This installation guide covers different user types and organisational contexts.
 Basic usage of Skippy can be performed entirely with the gswa-skippy project installed from pip and the SME config available on GitHub.
 More advanced usage of Skippy requires cloning the repository and adjusting the Steps in the code.
 
-Requirements
-------------
-
 Basic
-^^^^^
+-----
+
+Requirements:
+
 * **Python**: 3.11 or higher, with ``pip`` installed.
 * **Operating System**: Developed and tested on Windows, other OS are presumed functional.
 
@@ -30,12 +30,16 @@ Basic
    pip install gswa_skippy
 
 Advanced
-^^^^^^^^
+--------
+
+If you want to adjust the Skippy code for your use case, clone the Skippy repository at https://github.com/Geological-Survey-of-Western-Australia/skippy.
+If you do, please contribute back to skippy! See :doc:`contributing`.
+
+Requirements:
 
 * **Git**: For cloning the repository.
 * **IDE/text editor**: To modify the Steps or Process, eg. Visual Studio Code.
 * **Database Access**: Access to WAPIMS database or extract (for full functionality). Other databases are configurable.
-
 
 **Windows**
 
@@ -78,7 +82,8 @@ Advanced
    pip install -e .
 
 Developer Installation
-^^^^^^^^^^^^^^^^^^^^^^
+----------------------
+
 
 Install optional dependency groups as needed:
 

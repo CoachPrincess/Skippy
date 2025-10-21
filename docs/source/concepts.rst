@@ -1,5 +1,5 @@
-Important Concepts
-==================
+Additional information
+======================
 
 1. :ref:`validation`
 2. :ref:`Extending`

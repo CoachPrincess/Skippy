@@ -55,6 +55,8 @@ User configuration
     desurvey_df = None  # Example if no well survey database connection is available.
     
 
+.. `_logging`::
+
 Logging
 ^^^^^^^
 
@@ -166,12 +168,3 @@ Processing creates output files in the specified output directory:
 * **Intermediate Files**  ``(outputs/Step_*/)``: Resulting LAS files for Steps that have ``save=True``.
 * **Final LAS Files**: Harmonised output after all steps are contained in the final step folder.
 * **Database**: Optionally written SQLite database containing configured data.
-
-Next Steps
-----------
-
-* :doc:`configuration` - Configure expert rules and database connections
-
-..
-    * :doc:`troubleshooting` - Diagnose and fix common issues
-    * :doc:`architecture` - Understand the system architecture
