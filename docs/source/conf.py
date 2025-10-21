@@ -65,6 +65,7 @@ exclude_patterns = ["deprecated*"]
 # HTML output options
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
+html_css_files = ["css/dmpe.css"]
 
 # Autodoc settings
 autosummary_generate = True
@@ -84,9 +85,9 @@ todo_include_todos = True
 
 # Intersphinx mapping
 intersphinx_mapping = {
-    "python": ("https://docs.python.org/3", None),
-    "pandas": ("https://pandas.pydata.org/docs/", None),
-    "numpy": ("https://numpy.org/doc/stable/", None),
-    "lasio": ("https://lasio.readthedocs.io/en/latest/", None),
-    "wellpathpy": ("https://wellpathpy.readthedocs.io/en/latest/", None),
+    # "python": ("https://docs.python.org/3", None),
+    # "pandas": ("https://pandas.pydata.org/docs/", None),
+    # "numpy": ("https://numpy.org/doc/stable/", None),
+    # "lasio": ("https://lasio.readthedocs.io/en/latest/", None),
+    # "wellpathpy": ("https://wellpathpy.readthedocs.io/en/latest/", None),
 }
