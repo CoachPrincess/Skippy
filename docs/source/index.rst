@@ -13,7 +13,6 @@ Documentation Guide
 1. :doc:`installation` → Install Skippy
 2. :doc:`basic_usage` → Run your first processing job
 3. :doc:`configuration` → Customise for your needs
-4. :doc:`custom_steps` → Extending Skippy 
 
 ..
    **Need help?** Check :doc:`troubleshooting` for common issues.
@@ -25,16 +24,15 @@ Documentation Guide
 
    installation
    basic_usage
-   configuration
 
 .. toctree::
    :maxdepth: 2
-   :caption: Understanding Skippy
+   :caption: Running Skippy
    :hidden:
 
-   understanding
-   concepts
-   custom_steps
+   configuration
+   workflow
+   logging
    LAS_file_structure
 ..
    background
@@ -64,6 +62,7 @@ Documentation Guide
 
    api/cygnet_skippy
    changelog
+   contributing
 
 .. toctree::
    :maxdepth: 2

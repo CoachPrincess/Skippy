@@ -143,8 +143,3 @@ Building Documentation
 
    # Build with live reload (auto-rebuild on changes)
    sphinx-autobuild docs/source docs/build/html
-
-Next Steps
-----------
-
-* :doc:`basic_usage` - Configure expert rules and database connections
