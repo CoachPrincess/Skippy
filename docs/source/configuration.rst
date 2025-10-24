@@ -25,11 +25,10 @@ Skippy uses two types of configuration files:
 
 **Database Configurations (Optional):**
 
-- ``configs/gdt_wapims_view_wells.json`` - Well parameter lookup.
-- ``configs/gdt_wapims_survey.json`` - Deviation survey data.
+For users with petrophysical database access in addition to their LAS files, see :ref:`config_db` for a full guide.
 
-.. note::
-   For users with petrophysical database access in addition to their LAS files, see :ref:`config-db` for alternative data sources.
+- ``configs/gdt_wapims_view_wells.json`` - Well parameter lookup.
+- ``configs/gdt_wapims_survey.json`` - Deviation survey data.  
 
 .. _sme_config:
 
@@ -68,9 +67,6 @@ List items for each *_alias* are the configured *aliases* and will be renamed ac
 For example, ``GR`` has the aliases ``[EHGR, EHGR_STGC, ... GR]``. 
 Repeating the preferred alias in the list of mnemonic aliases ensures correct behaviour.
 
-.. tip::
-   The list of aliases is ordered by SME preference. 
-
 .. code-block:: json 
 
   {
@@ -104,9 +100,23 @@ Repeating the preferred alias in the list of mnemonic aliases ensures correct be
       }
   }
 
+.. tip::
+   The list of aliases is ordered by SME preference. 
+
 .. note::
   Skippy still requires an SME to determine which curve names are used in their LAS data, and which properties they need to be aliased to.
   A useful contribution would be a script that assists with this data exploration task.
+
+**Special Curve Merging Logic** 
+When multiple indexed curves exist for the same measurement type (e.g., GR, GR:1, GR:2):
+
+1. **Priority Order**:
+   - If canonical name exists (e.g., ``GR``), use it directly
+   - If only indexed variants exist (e.g., ``GR:1``, ``GR:2``), merge them using the first as base
+2. **Gap Filling**: Missing values (nulls) in the base curve are filled from subsequent indexed curves using pandas ``combine_first()``
+3. **Result**: A single consolidated curve per alias with maximum data coverage
+
+This merging approach prioritises data completeness over quality and internal consistency.
 
 .. _config_db:
 
@@ -175,16 +185,16 @@ Database ID Conversion
 ^^^^^^^^^^^^^^^^^^^^^^
 
 Databases can use look-up tables for IDs.
-In the case of WAPIMS, the stored value for DATUM is an integer, not a useful string.
 The ``harmonise_params.id_lookup`` function converts database ID values to readable codes.
+For example, in WAPIMS the stored value for DATUM is an integer, not a useful string.
+The harmonise_params id_lookup populates values into the mnemonics.
 
 .. note::
    The lookup table is currently hardcoded in ``harmonise_params.py``.
    Future versions may externalise this to the expert config.
 
-The harmonise_params Step populates values into the mnemonics, then uses the ``DATUM`` value to populate the appropriate elevation reference (EDF, EKB, or ERT) with the value of ``DepthReferenceAboveDatum``.
 
-Database integration is handled through the ``load_wapims_data()`` function in ``steps/common.py``. See :ref:`load_wapims_data`.
+Database integration is handled through the ``load_wapims_data()`` function in ``steps/common.py``.
 
 The function uses ``geo_digital_tools`` for database connection management:
 

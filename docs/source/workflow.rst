@@ -1,5 +1,6 @@
-Workflow
-========
+Running Skippy
+==============
+
 Skippy processes LAS files in an input folder according an SME configuration file.
 An optional database connection or table input can be used to populate missing metadata.
 Each LAS file is Processed through a series of Steps, as detailed below.
@@ -22,12 +23,30 @@ Each LAS file is Processed through a series of Steps, as detailed below.
      ▼                                            ▼
    Output (Harmonised LAS file)                 Output (Harmonised Database)
 
+The primary starting point for Skippy is the ``__main__.py`` script.
+In addition to the options within :doc:`configuration` files, several user options exist inside the script:
+
+    - ``data_path`` - Location of your extracted input LAS files.
+    - ``output_dir`` - Where to save resulting harmonised LAS files and logs.
+    - ``sme_config_path`` **(important!)** - Location of the SME configuration JSON file. See :ref:`sme_config` for details.   
+    - ``params_cfg_path`` `(optional)` - `geo-digital-tools` style SQL query JSON for database used to populate metadata fields.
+    - ``desurvey_cfg_path`` `(optional)` - `geo-digital-tools` style SQL query JSON for database used for Desurvey calculation.
+
+Once these options have been set, process LAS files through the steps by running the script.
+
+   .. code-block:: bash
+
+      python __main__.py
+
+.. tip::
+   The ``__main__.py`` script and ``configs/`` in https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v1.0.0 reflect the configuration used for the Skippy data release.
+
 .. _process:
 
-Process
--------
+**Process**
+
 Skippy follows a modular pipeline built on the ``geo_digital_tools.cygnet.Process`` framework.
-This design ensures maintainable, testable, and extendable code while providing standard :ref:`logging` and error handling.
+This design ensures maintainable, testable, and extendable code while providing standard :doc:`logging` and error handling.
 All files being harmonised have a separate Process inside the main script. 
 
 .. note::
@@ -44,8 +63,8 @@ All files being harmonised have a separate Process inside the main script.
 
 .. _steps:
 
-Steps
------
+**Steps**
+
 Skippy harmonises LAS files using a Process consisting of a pipeline of sequential steps.
 All steps implement the ``geo_digital_tools.cygnet.Step`` interface.
 Each Step in the Process performs one component of the harmonisation, and passes it to the next step.
@@ -56,7 +75,7 @@ See the :ref:`step_catalogue` for a guide to steps and their usage.
 .. tip::
     Steps perform a series of checks prior to running, to validate if the configuration and input LAS file are valid for the Step.
     These are performed within the ``Step.canhandle()`` method.
-    Data or configs that do not conform to the checks will cause that Step to fail, and the cause will be logged in the KnownException log, as described in :ref:`logging`.
+    Data or configs that do not conform to the checks will cause that Step to fail, and the cause will be logged in the KnownException log, as described in :doc:`logging`.
 
 
 The ``__main__.py`` Script
@@ -69,7 +88,7 @@ The ``__main__.py`` Script
     The following example includes optional database access.
     Users without database access should modify their configuration accordingly, or disable them by setting the database cfg_paths to ``None``.
 
-The main script starts with importing the required packages and any remaining user configuration options.
+The breakdown of the main script starts with importing the required packages and any remaining user configuration options.
 ``geo_digital_tools`` is GSWA's companion package that provides generalised tools for geodata programs like Skippy.
 
 .. code-block:: python
@@ -107,7 +126,7 @@ Then, if configured, the external database is queried for metadata updates to ap
     params_df = load_wapims_data(params_cfg_path)  # Example if metadata database is configured.
     desurvey_df = None  # Example if no well survey database connection is available.
 
-.. _logging_code:  
+.. _logging code:
 
 Next, the workflow initiates the Geo Digital Tools logging system. See :doc:`logging` for details.
 
@@ -124,7 +143,7 @@ Next, the workflow initiates the Geo Digital Tools logging system. See :doc:`log
 
 .. _workflow_code:  
 
-Finally, inside a loop, it creates and executes a :ref:`process` for each file ...
+Finally, inside a loop, it creates and executes a :ref:`process <Process>` for each file ...
 
 .. code-block:: python
     :linenos:
@@ -142,7 +161,7 @@ Finally, inside a loop, it creates and executes a :ref:`process` for each file .
                 logger=logger,
             )
 
-adds the :ref:`steps` ... 
+adds the :ref:`steps <Steps>` ... 
 
 .. code-block:: python
     :linenos:
@@ -172,7 +191,6 @@ and runs the Process.
 
 Outputs
 -------
-
 Processing creates output files in the specified output directory:
 
 * **Log Files**: ``gdt.log`` and ``KnownExceptions.log``. Review :doc:`logging` for details.
@@ -180,51 +198,39 @@ Processing creates output files in the specified output directory:
 * **Final LAS Files**: Harmonised output after all steps are contained in the final step folder.
 * **Database**: Optionally written SQLite database containing configured data.
 
+
 .. _step_catalogue:
 
 Step Catalogue
 --------------
-
-SafeReadLas
-^^^^^^^^^^^
-Validates and reads LAS files with error handling.
-
-HarmoniseParams
-^^^^^^^^^^^^^^^
-Standardises ~Well and ~Param metadata, optionally populate missing values using external database lookup.
-
-HarmoniseCurves
-^^^^^^^^^^^^^^^
-Harmonises curve metadata and mnemonics.
-
-.. _curvemergeing:
-
-MergeCurves
-^^^^^^^^^^^
-Populates configured curves based on SME config.
-When multiple indexed curves exist for the same measurement type (e.g., GR, GR:1, GR:2):
-
-1. **Priority Order**:
-   - If canonical name exists (e.g., ``GR``), use it directly
-   - If only indexed variants exist (e.g., ``GR:1``, ``GR:2``), merge them using the first as base
-2. **Gap Filling**: Missing values (nulls) in the base curve are filled from subsequent indexed curves using pandas ``combine_first()``
-3. **Result**: A single consolidated curve per alias with maximum data coverage
-
-This merging approach prioritises data completeness over quality and internal consistency.
-
-ConvertUnits
-^^^^^^^^^^^^
-Adds UTM coordinates using LATI/LONG coordinates.
-
-.. _desurvey:
-
-DeSurvey
-^^^^^^^^
-Calculates cartesian wellpath using wellpathpy.
-
-WritetoDatabase
-^^^^^^^^^^^^^^^
-Exports configured data to database.
++-----+------------------+-----------------------------------------------------+-------------------+
+| No. | Step Name        | Description                                         | Links             |
++=====+==================+=====================================================+===================+
+| 0   | SafeReadLas      | Validates and reads LAS files with error handling.  | [Add links here]  |
++-----+------------------+-----------------------------------------------------+-------------------+
+| 1   | HarmoniseParams  | |Standardises ~Well and ~Param metadata, optionally | [Add links here]  |
+|     |                  | populate missing values using external database     |                   |
+|     |                  | lookup.                                             |                   |
+|     |                  |                                                     |                   |
+|     |                  | |The value in ``DATUM`` is used to populate the     |                   |
+|     |                  | appropriate elevation reference mnemonic (EDF, EKB, |                   |
+|     |                  | or ERT) with the value of                           |                   |
+|     |                  | ``DepthReferenceAboveDatum``.                       |                   |
++-----+------------------+-----------------------------------------------------+-------------------+
+| 2   | HarmoniseCurves  | Harmonises curve metadata and mnemonics.            | [Add links here]  |
++-----+------------------+-----------------------------------------------------+-------------------+
+| 3   | MergeCurves      | Populates configured curves based on SME config.    | [Add links here]  |
+|     |                  |                                                     |                   |
+|     |                  |                                                     |                   |
++-----+------------------+-----------------------------------------------------+-------------------+
+| 4   | ConvertUnits     | Adds UTM coordinates using LATI/LONG coordinates.   | [Add links here]  |
++-----+------------------+-----------------------------------------------------+-------------------+
+| 5   | DeSurvey         | Calculates cartesian wellpath using wellpathpy.     | [Add links here]  |
+|     |                  |                                                     |                   |
+|     |                  |                                                     |                   |
++-----+------------------+-----------------------------------------------------+-------------------+
+| 6   | WritetoDatabase  | Exports configured data to database.                | [Add links here]  |
++-----+------------------+-----------------------------------------------------+-------------------+
 
 .. _Extending:
 

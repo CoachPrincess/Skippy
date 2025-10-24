@@ -11,29 +11,20 @@ Documentation Guide
 **New to Skippy?** Follow this path:
 
 1. :doc:`installation` → Install Skippy
-2. :doc:`basic_usage` → Run your first processing job
-3. :doc:`configuration` → Customise for your needs
-
-..
-   **Need help?** Check :doc:`troubleshooting` for common issues.
+2. :doc:`configuration` → Customise for your needs
+3. :doc:`workflow` → Run the application
 
 .. toctree::
    :maxdepth: 2
-   :caption: Getting Started
+   :caption: User Guide
    :hidden:
 
    installation
-   basic_usage
-
-.. toctree::
-   :maxdepth: 2
-   :caption: Running Skippy
-   :hidden:
-
    configuration
    workflow
    logging
    LAS_file_structure
+
 ..
    background
    architecture
