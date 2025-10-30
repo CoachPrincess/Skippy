@@ -1,6 +1,6 @@
 {
     "sqlalchemy": {
-        "sqlalchemy.url": "mssql+pyodbc://@SQLD\\DEV/WAPIMS_SUPPORT?driver=ODBC+Driver+17+for+SQL+Server",
+        "sqlalchemy.url": "mssql+pyodbc://?driver=ODBC+Driver+17+for+SQL+Server",
         "sqlalchemy.echo": "False"
     },
     "statement_configs": {
