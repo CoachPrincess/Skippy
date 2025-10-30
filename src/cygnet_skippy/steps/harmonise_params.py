@@ -473,19 +473,24 @@ def id_lookup(las: lasio.LASFile, luts: dict[str, Any] | None = None) -> lasio.L
         for mnemonic, lut in luts[section].items():
             # Chain conversions: value -> float -> int -> str to handle various formats
             # e.g., "1.0" -> 1.0 -> 1 -> "1" for consistent lookup
-            id_value = str(int(float(las.sections[section].get(mnemonic).value)))
-            # Lookup the human-readable name for this ID
-            id_name = lut.get(id_value)
-            if id_name is not None:
-                # Replace ID with readable value (e.g., "1" -> "EDF")
-                # Ensure possibly existing valid values aren't dropped if not found in LUT
-                las.sections[section].get(mnemonic).value = id_name
-            elif id_value != "":
-                # Value exists but not in lookup table - this indicates data issue
-                raise Exception(
-                    f"A value ({id_value}) exists for {mnemonic} that is not "
-                    "referred to by the corresponding Lookup Table."
-                )
+            las_datum_val = las.sections[section].get(mnemonic).value
+            if las_datum_val:
+                id_value = str(int(float(las_datum_val)))
+                # Lookup the human-readable name for this ID
+                id_name = lut.get(id_value)
+                if id_name is not None:
+                    # Replace ID with readable value (e.g., "1" -> "EDF")
+                    # Ensure possibly existing valid values aren't dropped if not found in LUT
+                    las.sections[section].get(mnemonic).value = id_name
+                elif id_value != "":
+                    # Value exists but not in lookup table - this indicates data issue
+                    raise Exception(
+                        f"A value ({id_value}) exists for {mnemonic} that is not "
+                        "referred to by the corresponding Lookup Table."
+                    )
+            else:
+                logger.info("KnownException: A Datum reference value was not found.")
+
     return las
 
 
@@ -514,7 +519,9 @@ def populate_datums(
 
         TODO: Define behavior when db_match is None but elevation data needed.
     """
-    datum = las.params.DATUM.value
+    datum = las.params.get("DATUM").value
+    if not datum:
+        las.params.DATUM.value = "NOTFOUND"
     if db_match is not None:
         descr = (
             f"{las.params.get(datum).descr.split('#')[0]}"
@@ -524,6 +531,7 @@ def populate_datums(
         las.params.get(datum).value = str(db_match["DepthReferenceAboveDatum"].item())
     else:
         pass  # TODO consider appropriate behaviour here - keep all elev fields?
+
     for param in ["EKB", "ERT", "EDF"]:
         if las.params.get(param).value == "NOTFOUND":
             del las.params[param]
