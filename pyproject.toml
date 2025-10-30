@@ -1,66 +1,61 @@
 [build-system]
-requires = ["setuptools>=80", "setuptools_scm[simple]>=8"]
+requires = ["setuptools>=80", "setuptools_scm[simple]>=8.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = 'skippy'
+name = 'gswa-skippy'
 dynamic = ["version"]
-description = "A package designed to harmonise wireline petrophysical logging data."
+description = "A Python library for harmonising downhole petrophysical logging metadata."
 readme = "README.md"
-authors = [{ name = "Geoscience Data Integrations Team - GSWA", email = "gdi.contact@demirs.wa.gov.au" }]
+authors = [{ name = "Geoscience Data Integrations Team - GSWA", email = "gdi.contact@dmpe.wa.gov.au" }]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Programming Language :: Python :: 3",
 ]
 license = "GPL-3.0-only"
-license-files = ["LICEN[CS]E*", "COPYING"]
+license-files = ["COPYING"]
 
 requires-python = ">=3.11"
 dependencies = [
-  'tqdm~=4.66',
-  'pandas~=2.2',
-  'numpy~=2.0',
-  'lasio==0.31',
-  'wellpathpy==0.5',
-  'scipy~=1.14',
-  'utm~=0.8',
   'fuzzywuzzy~=0.18',
+  'geo_digital_tools',
+  'lasio~=0.31',
+  'numpy~=2.0',
+  'pandas~=2.2',
   'python-levenshtein~=0.27',
+  'scipy~=1.14',
+  'tqdm~=4.66',
+  'utm~=0.8',
+  'wellpathpy~=0.5.2',
 ]
 
 [project.optional-dependencies]
+tests = ['pytest==8.1.1', 'pytest-cov==5.0.0']
+docs = ['sphinx',
+  'linkify-it-py',
+  'myst-parser',
+  'sphinx-autobuild',
+  'sphinx-autodoc-typehints',
+  'sphinx-copybutton',
+  'sphinx-rtd-theme',
+  ]
 dev = [
   'artifacts-keyring',
   'build==1.2.2',
-  'pytest==8.1.1',
-  'pytest-cov==5.0.0',
-  'twine',
-  'ruff',
-  'mypy',
   'pre-commit',
+  'twine',
+  'gswa-skippy[tests]',
+  'gswa-skippy[docs]',
 ]
-docs = ['sphinx',
-  'sphinx-rtd-theme',
-  'sphinx-autodoc-typehints',
-  'sphinx-autobuild',
-  'sphinx-copybutton',
-  'ipython',
-  'myst-parser',
-  'linkify-it-py',
-  ]
-tests = ['pytest==8.1.1', 'pytest-cov==5.0.0']
-internal = ['geo_digital_tools']
 
 [project.urls]
-Homepage = "https://github.com/Geological-Survey-of-Western-Australia"
-Issues = "https://github.com/Geological-Survey-of-Western-Australia/issues"
+Homepage = "https://https://github.com/Geological-Survey-of-Western-Australia/skippy"
+Issues = "https://github.com/Geological-Survey-of-Western-Australia/skippy/issues"
 
 [tool.ruff]
 # Exclude files that don't need strict documentation
 extend-exclude = [
-    "*.ipynb",           # Jupyter notebooks
-    "*_demo.py",         # Demo scripts
-    "demonstration.ipynb"
+    "*.ipynb"           # Jupyter notebooks
 ]
 
 [tool.ruff.lint]
@@ -68,3 +63,5 @@ select = ["D"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+[tool.setuptools_scm]
