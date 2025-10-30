@@ -1,4 +1,11 @@
+"""Tests for LAS file formatting functionality.
+
+This module contains unit tests for the LAS file reading, writing,
+and formatting components of the Skippy processing pipeline.
+"""
+
 from types import SimpleNamespace
+
 import lasio
 import pytest
 
@@ -6,14 +13,22 @@ import cygnet_skippy.steps.las_formatting as las_formatting
 
 
 class TestRun:
-    """Test run step of las_formatting."""
+    """Test suite for SafeReadLas step execution."""
 
     @pytest.mark.skip("Not implemented")
-    def test_read_las(lasfile):
-        """Check if las file can be read with lasio.
+    def test_read_las(self, lasfile: lasio.LASFile) -> None:
+        """Verify LAS file can be read successfully with lasio.
 
-        las_formatting is a very simple module, where the only code to test is
-        lasio.read(). This is assumed to work already, and is performed as part of
-        the lasfile fixture. We simply assert that the fixture runs here.
+        This test validates the core functionality of the SafeReadLas step.
+        Since the actual reading is performed by lasio.read(), which is tested
+        by the lasio library itself, we verify that the lasfile fixture
+        successfully loads a LAS file.
+
+        Args:
+            lasfile: Pytest fixture providing a loaded LAS file object.
+
+        Note:
+            This test is currently skipped pending full implementation of
+            SafeReadLas-specific validation logic.
         """
         assert lasfile
