@@ -12,7 +12,7 @@ import geo_digital_tools as gdt
 import lasio
 import pandas as pd
 
-# To successfully build the API reference, removed the circular import: `import cygnet_skippy as skippy`
+# To successfully build the API reference, removed the circular import: `import gswa_skippy as skippy`
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def get_skippy_version() -> str:
     try:
         from importlib.metadata import version
 
-        return version("skippy")
+        return version("gswa_skippy")
     except Exception:
         return "unknown"
 

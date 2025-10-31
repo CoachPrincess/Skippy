@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import lasio
 import pytest
 
-import cygnet_skippy.steps.las_formatting as las_formatting
+import gswa_skippy.steps.las_formatting as las_formatting
 
 
 class TestRun:

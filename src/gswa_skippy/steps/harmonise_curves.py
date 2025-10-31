@@ -10,7 +10,7 @@ from typing import Any
 import lasio
 from geo_digital_tools.cygnet import Step
 
-from cygnet_skippy.steps.common import save_las
+from gswa_skippy.steps.common import save_las
 
 logger = logging.getLogger(__name__)
 

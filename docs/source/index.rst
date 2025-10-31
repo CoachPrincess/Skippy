@@ -51,7 +51,7 @@ Documentation Guide
    :caption: API Documentation
    :hidden:
 
-   api/cygnet_skippy
+   api/gswa_skippy
    changelog
    contributing
 

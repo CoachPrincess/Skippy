@@ -20,8 +20,8 @@ import geo_digital_tools as gdt
 from geo_digital_tools import cygnet
 from tqdm import tqdm
 
-import cygnet_skippy as skippy
-from cygnet_skippy.steps.common import load_wapims_data
+import gswa_skippy as skippy
+from gswa_skippy.steps.common import load_wapims_data
 
 data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
 output_dir = Path("C:/workplace/projects/skippy/outputs")
@@ -34,7 +34,7 @@ if __name__ == "__main__":
     output_dir.mkdir(exist_ok=True, parents=True)
 
     logger = gdt.use_gdt_logging(
-        name="cygnet_skippy",
+        name="gswa_skippy",
         log_dir=output_dir,
         use_excepthook=True,
         gdtprocess_format="%(asctime)s: %(name)s:%(lineno)s | %(levelname)s | %(message)s",

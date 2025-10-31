@@ -135,7 +135,7 @@ Next, the workflow initiates the Geo Digital Tools logging system. See :doc:`log
     :lineno-start: 15
 
     logger = gdt.use_gdt_logging(
-        name="cygnet_skippy",
+        name="gswa_skippy",
         log_dir=output_dir,
         use_excepthook=True,
         gdtprocess_format="%(asctime)s: %(name)s:%(lineno)s | %(levelname)s | %(message)s",

@@ -14,13 +14,13 @@ When a Process fails, consult the logs in the configured ``output_dir``:
 
 .. code-block::
 
-    2025-01-01 12:00:00,000: cygnet_skippy:84 | INFO | "Empress 1 & 1A.las" failed during: Step_1_HarmoniseParams. Check Known Exceptions log file.
+    2025-01-01 12:00:00,000: gswa_skippy:84 | INFO | "Empress 1 & 1A.las" failed during: Step_1_HarmoniseParams. Check Known Exceptions log file.
 
 2. Check ``KnownExceptions.log`` for detailed error information addressable by the SME. 
 
 .. code-block::
 
-   2025-01-01 12:00:00,000: cygnet_skippy."Empress 1 & 1A".Process.HarmoniseParams:463 | INFO | KnownException: -> ValueError("could not convert string to float: '1a'")
+   2025-01-01 12:00:00,000: gswa_skippy."Empress 1 & 1A".Process.HarmoniseParams:463 | INFO | KnownException: -> ValueError("could not convert string to float: '1a'")
 
 Structured Logging
 ~~~~~~~~~~~~~~~~~~

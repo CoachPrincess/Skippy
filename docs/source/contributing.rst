@@ -31,13 +31,13 @@ This project uses the pytest framework for testing and pytest-cov for coverage r
    pytest tests/unit/
 
    # Run with coverage
-   pytest --cov=cygnet_skippy
+   pytest --cov=gswa_skippy
 
    # Run with coverage report
-   pytest --cov=cygnet_skippy --cov-report=html
+   pytest --cov=gswa_skippy --cov-report=html
 
    # Generate XML coverage report (for CI/CD)
-   pytest --cov=cygnet_skippy --cov-report=xml:tests/coverage.xml
+   pytest --cov=gswa_skippy --cov-report=xml:tests/coverage.xml
 
 
 Code Quality
