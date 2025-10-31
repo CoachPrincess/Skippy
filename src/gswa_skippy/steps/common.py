@@ -27,50 +27,41 @@ def get_skippy_version() -> str:
         return "unknown"
 
 
-def load_wapims_data(
-    params_cfg_path: Path, desurvey_cfg_path: Path
-) -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
-    """Load data from WAPIMS database for parameter harmonisation and desurvey calculations.
+def load_database_dataframe(db_cfg_path: Path) -> pd.DataFrame | None:
+    """Load data from an external database for filling and replacing existing values.
 
-    This function connects to the WAPIMS (Western Australian Petroleum and Geothermal Information
-    Management System) database and retrieves data required for parameter harmonisation
-    and desurvey calculations. Column names in the returned DataFrames will match the
+    This function connects to an external database and retrieves the data required
+    for harmonisation. Column names in the returned DataFrames will match the 
     mnemonics configured in the database configuration files.
 
+    It should generalise to other databases, if the connection configs are updated for
+    the other database structures.
+
     Args:
-        params_cfg_path: Path to the database configuration file for parameter data.
-        desurvey_cfg_path: Path to the database configuration file for desurvey data.
+        db_cfg_path: Path to the database configuration file for external data.
 
     Returns:
-        A tuple containing two DataFrames:
-        - Parameter DataFrame for harmonisation (None if connection fails)
-        - Desurvey DataFrame for path calculations (None if connection fails)
-
+        - DataFrame to use as source of truth during harmonisation (None if connection fails)
     """
     # Extract column mnemonics from configuration for parameter queries
-    mnemonics = json.loads(params_cfg_path.read_text())["statement_configs"][
+    mnemonics = json.loads(db_cfg_path.read_text())["statement_configs"].get(
         "mnemonics"
-    ]
+    )
 
     try:
-        # Establish connection to WAPIMS database using GDT framework
-        wapims_engine, wapims_metadata = gdt.connect(params_cfg_path)
+        # Establish connection to external database using GDT framework
+        db_engine, db_metadata = gdt.connect(db_cfg_path)
 
         # Load and execute parameter harmonisation query
-        param_stmt = gdt.load_statement(params_cfg_path, wapims_engine, wapims_metadata)
-        param_df = gdt.select(wapims_engine, param_stmt, mnemonics=mnemonics)
+        statement = gdt.load_statement(db_cfg_path, db_engine, db_metadata)
+        db_df = gdt.select(db_engine, statement, mnemonics=mnemonics)
 
-        # Load and execute desurvey data query
-        desurvey_stmt = gdt.load_statement(
-            desurvey_cfg_path, wapims_engine, wapims_metadata
-        )
-        desurvey_df = gdt.select(wapims_engine, desurvey_stmt)
     except:
         # Log connection failures and return None values to indicate failure
         logger.warning("Could not connect to databases.", exc_info=True)
-        return None, None
+        return None
 
-    return param_df, desurvey_df
+    return db_df
 
 
 def save_las(output: lasio.LASFile, subdir: str, cfg: dict[str, Any]) -> None:

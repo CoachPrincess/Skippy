@@ -2,7 +2,7 @@
 
 This executes a 7-stage processing pipeline:
  - Step 0: SafeReadLas - File validation and safe LAS reading
- - Step 1: HarmoniseParams - Parameter standardization using WAPIMS database
+ - Step 1: HarmoniseParams - Parameter standardization using external database
  - Step 2: HarmoniseCurves - Curve metadata harmonisation and cleanup
  - Step 3: MergeCurves - Merge overlapping curves based on quality
  - Step 4: ConvertUnits - Coordinate conversion (lat/lon to UTM)
@@ -21,10 +21,10 @@ from geo_digital_tools import cygnet
 from tqdm import tqdm
 
 import gswa_skippy as skippy
-from gswa_skippy.steps.common import load_wapims_data
+from gswa_skippy.steps.common import load_database_dataframe
 
 data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
-output_dir = Path("C:/workplace/projects/skippy/outputs")
+output_dir = Path("C:/workplace/projects/skippy/outputs/new")
 sme_config_path = Path("configs/skippy_expert_config.json")
 params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # For param harmonsing
 desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # For desurvey
@@ -40,8 +40,9 @@ if __name__ == "__main__":
         gdtprocess_format="%(asctime)s: %(name)s:%(lineno)s | %(levelname)s | %(message)s",
     )
 
-    # Load WAPIMS Database Configuration
-    params_df, desurvey_df = load_wapims_data(params_cfg_path, desurvey_cfg_path)
+    # Load dataframes populated with data from external databases
+    params_df = load_database_dataframe(params_cfg_path)
+    desurvey_df = load_database_dataframe(desurvey_cfg_path)
 
     # Validate database connections - ensure data was loaded if configs exist
     if (params_cfg_path.exists() and params_df is None) or (
@@ -92,8 +93,8 @@ if __name__ == "__main__":
             input_=input_,
             expert_config=sme_config,
             output_dir=output_dir,
-            database_df=params_df,  # WAPIMS parameter database
-            survey_df=desurvey_df,  # WAPIMS survey database
+            database_df=params_df,  # External parameter database
+            survey_df=desurvey_df,  # External survey database
             logger=logger,
         )
 
