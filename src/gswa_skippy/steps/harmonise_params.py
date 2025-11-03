@@ -247,7 +247,7 @@ def populate_values(
                 h.mnemonic = old_mnemonic  # Rename temp to original
                 h.descr = (
                     d["new_descr"]
-                    + f' # Source "{new_mnemonic} . {d["unit"]} {h.value}: {old_descr}"'
+                    + f' # Source "{new_mnemonic} , {d["unit"]} {h.value}; {old_descr}"'
                 )
                 h.value = new_value
 
