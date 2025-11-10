@@ -17,7 +17,7 @@ copyright = "2025, Geoscience Data Integrations Team - GSWA"
 author = "Geoscience Data Integrations Team - GSWA"
 
 try:
-    release = importlib.metadata.version("skippy")
+    release = importlib.metadata.version("gswa_skippy")
 except importlib.metadata.PackageNotFoundError:
     release = "unknown"
 print(f"Sphinx release version: {release}")
