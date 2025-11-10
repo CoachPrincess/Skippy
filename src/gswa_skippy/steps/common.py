@@ -102,7 +102,12 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict[str, Any]) -> None:
                 f"# Skippy version: {get_skippy_version()}\n"
                 f"# Processed at UTC: {datetime.datetime.now(datetime.timezone.utc)}"
             )
-        output.write(new_name[8:], version=2.0)  # lasio doesn't support uri.
+        output.write(
+            new_name[8:],  # lasio doesn't support uri.
+            version=2.0,
+            wrap=False,  # Allows "fast" lasio reads in future
+            mnemonics_header=True,  # Write header row above curves
+        )
 
         logger.debug(f'Saved "{new_name}"')
     except Exception:

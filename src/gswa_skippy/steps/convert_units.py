@@ -10,6 +10,8 @@ import lasio
 import utm
 from geo_digital_tools.cygnet import Step
 
+from gswa_skippy.steps.common import save_las
+
 logger = logging.getLogger(__name__)
 
 
@@ -106,6 +108,15 @@ class ConvertUnits(Step):
                 },
             )
             return None
+
+    def save_method(self) -> None:
+        """Save the LAS file with merged and consolidated curves.
+
+        Saves the processed LAS file containing merged curves with indexed
+        variants removed to the configured output directory using the standard
+        save_las function.
+        """
+        save_las(self.output, self.name, self.global_cfg)
 
 
 # # these are common units and their conversion factors
