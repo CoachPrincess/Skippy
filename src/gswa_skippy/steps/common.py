@@ -27,11 +27,11 @@ def get_skippy_version() -> str:
         return "unknown"
 
 
-def load_database_dataframe(db_cfg_path: Path) -> pd.DataFrame | None:
+def load_database_dataframe(db_cfg_path: str | None) -> pd.DataFrame | None:
     """Load data from an external database for filling and replacing existing values.
 
     This function connects to an external database and retrieves the data required
-    for harmonisation. Column names in the returned DataFrames will match the 
+    for harmonisation. Column names in the returned DataFrames will match the
     mnemonics configured in the database configuration files.
 
     It should generalise to other databases, if the connection configs are updated for
@@ -44,9 +44,10 @@ def load_database_dataframe(db_cfg_path: Path) -> pd.DataFrame | None:
         - DataFrame to use as source of truth during harmonisation (None if connection fails)
     """
     # Extract column mnemonics from configuration for parameter queries
-    mnemonics = json.loads(db_cfg_path.read_text())["statement_configs"].get(
-        "mnemonics"
-    )
+    if db_cfg_path and Path(db_cfg_path).exists():
+        mnemonics = json.loads(Path(db_cfg_path).read_text())["statement_configs"].get(
+            "mnemonics"
+        )
 
     try:
         # Establish connection to external database using GDT framework
@@ -58,8 +59,10 @@ def load_database_dataframe(db_cfg_path: Path) -> pd.DataFrame | None:
 
     except:
         # Log connection failures and return None values to indicate failure
-        logger.warning("Could not connect to databases.", exc_info=True)
-        return None
+        logger.critical("Could not connect to databases.", exc_info=True)
+        raise ValueError(
+            "DB's were configured but could not be returned. Check network."
+        )
 
     return db_df
 

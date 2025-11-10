@@ -23,16 +23,26 @@ from tqdm import tqdm
 import gswa_skippy as skippy
 from gswa_skippy.steps.common import load_database_dataframe
 
-data_path = Path("C:/workplace/projects/skippy/test_LAS_files/1")
-output_dir = Path("C:/workplace/projects/skippy/outputs/new")
-sme_config_path = Path("configs/skippy_expert_config.json")
-params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # For param harmonsing
-desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # For desurvey
 
 if __name__ == "__main__":
-    # Configuration and Setup
+    # Load Expert Configuration and Input Data
+    sme_config_path = Path("configs/skippy_expert_config.json")
+    sme_config: dict[str] = json.loads(sme_config_path.read_text(encoding="utf-8"))
+
+    program_settings: dict = sme_config.get("program_settings", None)
+    if not program_settings:
+        raise ValueError(
+            "SME config did not contain program settings. "
+            "Please configure your data paths."
+        )
+    data_path = Path(program_settings["data_path"])
+    output_dir = Path(program_settings["output_dir"])
+    params_cfg_path = program_settings.get("params_cfg_path")  # For param harmonsing
+    desurvey_cfg_path = program_settings.get("desurvey_cfg_path")  # For desurvey
+
     output_dir.mkdir(exist_ok=True, parents=True)
 
+    # Configure standard logging
     logger = gdt.use_gdt_logging(
         name="gswa_skippy",
         log_dir=output_dir,
@@ -44,19 +54,7 @@ if __name__ == "__main__":
     params_df = load_database_dataframe(params_cfg_path)
     desurvey_df = load_database_dataframe(desurvey_cfg_path)
 
-    # Validate database connections - ensure data was loaded if configs exist
-    if (params_cfg_path.exists() and params_df is None) or (
-        desurvey_cfg_path.exists() and desurvey_df is None
-    ):
-        raise ValueError(
-            "DB's were configured but could not be returned. Check network."
-        )
-
-    # Load Expert Configuration and Input Data
-    sme_config: dict[str, object] = json.loads(
-        sme_config_path.read_text(encoding="utf-8")
-    )
-
+    # Load files in input data path
     data_files = list(data_path.rglob("*.las"))
     data_file_batches = itertools.batched(data_files, 1024)
 
