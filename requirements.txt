@@ -1,8 +1,0 @@
-# supported python version python == 3.12
-# specific versions encouraged for numerical packages
-setuptools >= 71.0.0
-pandas ==2.2.2
-numpy == 2.0.1
-scipy == 1.14.0
-lasio == 0.31
-wellpathpy == 0.5

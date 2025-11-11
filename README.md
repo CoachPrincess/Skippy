@@ -1,61 +1,61 @@
-# Skippy - Petrophysical Consolidation 
+Skippy - Downhole Petrophysical Logging Harmonisation
+=====================================================
 
-## Overview
-Petrophysical logging and submission has been going for x number years.
-This code base was created to do X
+*A Python library for harmonising downhole petrophysical logging metadata*
 
-### **Processing Stages**
-This code base does X, Y, Z by doing A,B,C
-For example, it renames file columns by loading 
+Scope
+-----
 
----
+Skippy is aimed at geoscience data stakeholders who manage petrophysical logging data in LAS files and databases, and are undertaking data harmonisation efforts. 
+It can be used to create AI/ML ready datasets.
 
-## Data Access
-You can get the data from somewhere, 
+Overview
+--------
 
----
+Skippy is a petrophysical consolidation tool developed by the Geological Survey of Western Australia (GSWA).
+As a "Cygnet" (GSWA's term for geoscience data harmonisation tools), Skippy processes and standardises logging data from various operators into consistent formats, units, and metadata structures.
 
-## Quickstart Guide
-Set the execution policy to the current user and the policy to remote signed.
-```
-Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-```
+Petrophysical logs (typically in .LAS files) records downhole measurements of rock properties.
+These data are collected, for example, by a drill rig boring a drillhole, and an instrument being lowered through the rock.
+The instrument may record parameters such as temperature, and measurements that reveal the density or electrical properties of the rock.
+Large amounts of metadata are also recorded, such as the location, time, and company performing the investigation.
+Like most geoscience data, these records can be messy, with inadequate or incorrect information as well as variable naming conventions.
+Skippy exists to impose order on these data, by asserting a number of rules defined in a Subject Matter Expert configuration file.
 
-Create the virtual environment at the location "./venv", note this code was written for 3.11. Thus we also expect your installed python version to be 3.11.
-```
-py -3.11 -m venv ./.venv
-```
+Key Features
+------------
 
-Activate the virtual environment by navigating to the activate file in the following location. 
-```
-./.venv/Scripts/activate
-```
+- Harmonises LAS files
+- Customisable for SME requirements
+- Standardises mnemonics, descriptions, and other information
+- Harmonises Curve metadata and unit conversion
+- Helpful logging system to document code and data issues
+- Deviation survey calculations using wellpathpy
+- Integration with WAPIMS (Western Australian Petroleum and Geothermal Information Management System)
 
-Once in the environment pip install the requirements. Check this worked correctly by navigating to `./venv/Lib/site-packages` to see all the packages have been installed.
-```
-pip install -r requirements.txt
-```
-Now that you have the correct execution environment you can either 
+Customisable by Subject Matter Experts
+--------------------------------------
 
----
+Skippy is developed closely with a petrophysical logging SME, and is designed to be adaptable to new configurations in other scientific contexts or in response to new data governance.
+The expert config captures the rules to assert on the las file contents.
+These include:
 
-## Captured Domain Knowledge
+- Which information to include in ~Well, ~Version, and ~Parameter sections.
+- The preferred mnemonics to use for these items.
+- The preferred descriptions for these mnemonics.
+- Where data used to harmonise the file comes from.
 
-Logging operators encode domain specific understanding of the tools and operations in the naming convetions of the meta-data and column titles. This section captures some of these knowledge:
+Data Access
+-----------
 
-- Resistivity and conductivity are reciprocal properties. Whilst most of the data captured is in resistivity (measured in OHMM), conductivity (which is traditionally measured in Siemens), may have it's units noted as MMHO (ie the opposite of OHMM).
+WAPIMS (Western Australian Petroleum and Geothermal Information Management System) is the relevant database for GSWA data.
 
----
+License and Acknowledgements
+----------------------------
 
-## Acknowledgements
-This project was completed as part of ___ by the __JULIES TEAM NAME___ with implementation support from the Geoscience Data Integrations Team.
+This project utilises *lasio* https://pypi.org/project/lasio/ for document parsing and *wellpathpy* https://pypi.org/project/wellpathpy/ to compute deviation paths respectively.
+This project uses GSWA's companion package ``geo-digital-tools``.
+It does so without modification to the above packages.
 
-- Julie Cass - Domain Expert 
-    - <_email_>
-- Tasman Gillfeather-Clark - Implementation Support
-    - tasman.gillfeather-clark@dimirs.gov.wa.etc
-
-## Liscencing
-This project utilises [lasio](https://pypi.org/project/lasio/) for document parsing and [wellpathpy](https://pypi.org/project/wellpathpy/) to compute deviation path respectively. It does so without modification to the above packaging in any way. 
-
-The code developed and distributed found in this project is distributed under a CC-BY-4.0 liscence. 
+This project is subject to copyright.
+See [COPYING](https://github.com/Geological-Survey-of-Western-Australia/Skippy/blob/main/COPYING) for details.

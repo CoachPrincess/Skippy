@@ -1,0 +1,71 @@
+{
+    "sqlalchemy": {
+        "sqlalchemy.url": "mssql+pyodbc://{database}?driver=ODBC+Driver+17+for+SQL+Server",
+        "sqlalchemy.echo": "False"
+    },
+    "statement_configs": {
+        "selection": {
+            "VIEW_Wells": [
+                "WellOperator",
+                "WellName",
+                "Field",
+                "Basin",
+                "Subbasin",
+                "State",
+                "TDDate",
+                "WellId",
+                "BoreholeId",
+                "BoreholeName",
+                "Latitude",
+                "Longitude",
+                "GroundElevation",
+                "WaterDepth",
+                "PermanentDatum",
+                "DatumType"
+            ],
+            "Borehole": [
+                "LoggerTDMD",
+                "DepthReferenceAboveDatum",
+                "DepthReferenceId"
+            ]
+        },
+        "joins": [
+            {
+                "VIEW_Wells": [
+                    [
+                        "VIEW_Wells",
+                        "BoreholeId"
+                    ],
+                    [
+                        "Borehole",
+                        "BoreholeId"
+                    ]
+                ]
+            }
+        ],
+        "aliases": {
+            "VIEW_Wells": "vw",
+            "Borehole": "bh"
+        },
+        "mnemonics": {
+            "WellOperator": "COMP",
+            "WellName": "WELL",
+            "Field": "FLD",
+            "Basin": "LOC",
+            "Subbasin": "PROV",
+            "State": "STAT",
+            "TDDate": "DATE",
+            "WellId": "UWI",
+            "BoreholeId": "UBI",
+            "BoreholeName": "BOREHOLE",
+            "Latitude": "LATI",
+            "Longitude": "LONG",
+            "GroundElevation": "EGL",
+            "WaterDepth": "WDEP",
+            "PermanentDatum": "PD",
+            "DatumType": "GDAT",
+            "LoggerTDMD": "TD",
+            "DepthReferenceId": "DATUM"
+        }
+    }
+}
