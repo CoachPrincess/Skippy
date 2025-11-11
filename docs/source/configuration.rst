@@ -27,8 +27,8 @@ Skippy uses two types of configuration files:
 
 For users with petrophysical database access in addition to their LAS files, see :ref:`config_db` for a full guide.
 
-- ``configs/gdt_wapims_view_wells.json`` - Well parameter lookup.
-- ``configs/gdt_wapims_survey.json`` - Deviation survey data.  
+- ``configs/database_well_metadata.json`` - Well parameter lookup.
+- ``configs/database_survey_data.json`` - Deviation survey data.  
 
 .. _sme_config:
 
@@ -41,6 +41,7 @@ Using an IDE such as VS Code can help here.
 
 **Config keys:**
 
+- **program_settings**: Input/output paths and other program configuration.
 - **Sections**: Define the mnemonics used and their order for each section.
 
   - **Version**: Define which mnemonics to include in ~Version.
@@ -127,9 +128,9 @@ Skippy can be powered-up with an external data source, such as a database connec
 For Skippy inside GSWA, this is the WAPIMS database, which was also used to develop the Skippy tool.
 Note that mnemonics in the provided SME config suit those found in the WAPIMS database extract, and may need adjusting for those used in your data.
 
-Well metadata are queried using the ``gdt_wapims_view_wells.json`` config, and used as a source of truth to add or replace values in the ~W and ~P sections.
+Well metadata are queried using the ``database_well_metadata.json`` config, and used as a source of truth to add or replace values in the ~W and ~P sections.
 
-Well survey data are queried using the ``gdt_wapims_survey.json`` config, and used for desurvey calculation in :ref:`desurvey`, an optional final step.
+Well survey data are queried using the ``database_survey_data.json`` config, and used for desurvey calculation in :ref:`desurvey`, an optional final step.
 
 Database configs use the geo_digital_tools database configuration, which uses SQLAlchemy.
 Documentation for geo-digital-tools are available at https://github.com/Geological-Survey-of-Western-Australia.
@@ -224,7 +225,7 @@ Steps are controlled by the following configuration options.
 +-------------------+------------------------------------------------------+-----------------------------------------------+
 | ConvertUnits      | Config: SME Config ``metric_distance``               | (Future use for depth unit harmonisation)     |
 +-------------------+------------------------------------------------------+-----------------------------------------------+
-| DeSurvey          | Config: Well survey lookup ``gdt_wapims_survey.json``| Define survey database connection             |
+| DeSurvey          | Config: Well survey ``database_survey_data.json``    | Define survey database connection             |
 +-------------------+------------------------------------------------------+-----------------------------------------------+
 | WritetoDatabase   | Variable: ``__main__.py`` ``output_dir``             | | Define where output SQL database is saved   |
 |                   |                                                      | | Saved columns are hardcoded in the run step |
@@ -236,10 +237,10 @@ Configuration System
 Skippy uses a hierarchical configuration with three layers:
 
 
-2. **Database Connections** (``configs/gdt_wapims_*.json``)
+2. **Database Connections** (``configs/database_*.json``)
 
-   * ``gdt_wapims_view_wells.json`` - Parameter harmonisation (Step 1)
-   * ``gdt_wapims_survey.json`` - Deviation survey data (Step 5)
+   * ``database_well_metadata.json`` - Parameter harmonisation (Step 1)
+   * ``database_survey_data.json`` - Deviation survey data (Step 5)
 
 3. **Runtime Parameters** - Passed to ``Process`` initialization
 

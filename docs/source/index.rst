@@ -14,6 +14,11 @@ Documentation Guide
 2. :doc:`configuration` → Customise for your needs
 3. :doc:`workflow` → Run the application
 
+.. note::
+   This documentation is for the release candidate version of Skippy.
+   Some components and minor workflows may see final changes upon release.
+   Please raise an issue if the documentation does not reflect actual practice.
+
 .. toctree::
    :maxdepth: 2
    :caption: User Guide

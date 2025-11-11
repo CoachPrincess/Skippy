@@ -88,32 +88,35 @@ The ``__main__.py`` Script
     The following example includes optional database access.
     Users without database access should modify their configuration accordingly, or disable them by setting the database cfg_paths to ``None``.
 
-The breakdown of the main script starts with importing the required packages and any remaining user configuration options.
-``geo_digital_tools`` is GSWA's companion package that provides generalised tools for geodata programs like Skippy.
+The breakdown of the main script starts with importing the required packages and reading program settings from the SME config.
+``geo_digital_tools`` (to be renamed ``atratus``) is GSWA's companion package that provides generalised tools for geodata programs like Skippy.
 
 .. code-block:: python
     :linenos:
     :lineno-start: 1
     
     import geo_digital_tools as gdt  # Other packages are not shown
+    import gswa_skippy as skippy
 
-    # User input variables
-    data_path=Path("./inputs")
-    output_dir=Path("./outputs")
-    sme_config_path = Path("configs/skippy_expert_config.json")  # Expert knowledge rules
-    params_cfg_path = Path("configs/gdt_wapims_view_wells.json")  # Optional: For param harmonsing
-    desurvey_cfg_path = Path("configs/gdt_wapims_survey.json")  # Optional: For desurvey
-
-    las_files = list(data_path.rglob("*.las"))
-
-Next, the SME config described in :ref:`sme_config` is loaded.
+First, the SME config described in :ref:`sme_config` is loaded.
 
 .. code-block:: python
     :linenos:
-    :lineno-start: 11
+    :lineno-start: 3
 
-    # Load configs provided above
+    # Load main config
     sme_config = json.loads(sme_config_path.read_text(encoding="utf-8"))
+
+    # Configure data paths specified in the program settings within the SME config
+    program_settings =sme_config["program_settings"]
+    
+    data_path = program_settings["data_path"]
+    output_dir = program_settings["output_dir"]
+    params_cfg_path = program_settings["params_cfg_path"]  # For param harmonsing
+    desurvey_cfg_path = program_settings["desurvey_cfg_path"]  # For desurvey
+
+    # And load the data
+    las_files = list(data_path.rglob("*.las"))
 
 .. _load_wapims_data:
 
@@ -121,7 +124,7 @@ Then, if configured, the external database is queried for metadata updates to ap
 
 .. code-block:: python
     :linenos:
-    :lineno-start: 13
+    :lineno-start: 17
 
     params_df = load_wapims_data(params_cfg_path)  # Example if metadata database is configured.
     desurvey_df = None  # Example if no well survey database connection is available.
