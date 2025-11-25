@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import logging
 import re
+from pathlib import Path
 from typing import Any
 
 import lasio
 import pandas as pd
 from fuzzywuzzy import fuzz
+import geo_digital_tools as gdt
 from geo_digital_tools.cygnet import Step
 
 from gswa_skippy.steps.common import save_las
@@ -161,6 +163,50 @@ def prepare_headers(
         las.version[f"temp_DLM"].mnemonic = "DLM"
     except KeyError:  # DLM wasn't present in input las. Lasio will include it.
         pass
+
+    return las
+
+
+def find_critical_mnemonics(
+    las: lasio.LASFile,
+    las_filename: Path,
+    critical_mnemonics: list[str] = ["WELL"],
+    temp_: str = temp_,
+) -> lasio.LASFile:
+    """Attempt to find Mnemonics that are critical to later functionality.
+
+    For example, finding WELL name in any of the sections.
+    Specifically for wellname "WELL", we fall back to the file name.
+
+    Args:
+        las: LAS file object at early processing stage, containing original headers.
+        las_filename: Filename of the open LAS file.
+        critical_mnemonics: List of mnemonics that must have values.
+        temp_: Overwrite the global temp_ string, used for testing.
+
+    Returns:
+        Modified LAS file with required mnemonics populated if possible.
+
+    Raises:
+        Mnemonic_Issue: If a required mnemonic cannot be determined.
+    """
+
+    def _search(mnemonic: str):
+        """Private search function that returns section for mnemonic if present in LAS."""
+        for section in las.sections:
+            if mnemonic.upper() in section.upper():
+                return section
+
+    for mnemonic in critical_mnemonics:
+        temp_mnemonic = temp_ + mnemonic
+        if not las.params.get(temp_mnemonic).value:
+            found = _search(temp_mnemonic)
+            if "WELL" in mnemonic:  # Assume the filename is the well name
+                las.well[temp_mnemonic].value = las_filename.stem
+            if not found:  # In all other instances, we can't do anything
+                raise gdt.KnownException(
+                    f"A value for [{mnemonic}] could not be found, and it was marked as required."
+                )
 
     return las
 
@@ -642,6 +688,7 @@ class HarmoniseParams(Step):
         try:
             # Execute harmonisation workflow
             las = prepare_headers(self.input_, config)
+            las = find_critical_mnemonics(las, self.global_cfg["input_"])
             db_match = fuzzymatch_db(las, db_df)  # May return None if no match
             las = populate_values(las, config, db_match)
             las = id_lookup(las, luts=None)  # Convert database IDs to readable values
