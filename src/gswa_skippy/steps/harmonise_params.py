@@ -401,32 +401,22 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
     well_parts = re.findall(r"\w+", well_norm)
     # well_txt = "-".join(well_parts[:-1])
     # Extract numeric component (typically the last part) for secondary validation
-    # e.g., "wellname 02" -> "02", used to distinguish wells with same name
-    well_num = well_parts[-1]
+    # e.g., "wellname 02A" -> "02A", used to distinguish wells with same name
+    las_well_suffix = well_parts[-1].upper()
     # well_num = re.findall(r"\d+", well)
 
     # Calculate fuzzy match score for each database record against normalized well name
     mdf.loc[:, "well_fuzz"] = _calc_fuzz_ratio(mdf["WELL"], well_norm)
-    # NOTE Julie C. had mentioned extending this to include searching the file name for possible matches.
 
     # Find all entries with the highest fuzzy score, and populate the numeric component of their name
-    well_score = mdf["well_fuzz"].max()
-    is_best_match = mdf["well_fuzz"] == well_score
-    mdf.loc[is_best_match, "well_num"] = (
-        mdf.loc[is_best_match, "WELL"].str.extract(r"(\d+)").iloc[:, 0].astype(float)
-    )
+    best_score = mdf["well_fuzz"].max()
+    is_best_match = mdf["well_fuzz"] == best_score
     matches = mdf[is_best_match]
 
-    # Then, if a suitably high match is found, select the "correct" well number.
-    if well_score > 80:
-        match = matches[matches["well_num"] == float(well_num)]
-        if len(match) > 1:
-            raise NotImplementedError("Fuzzy logic is hard.")
-        return match
-    else:
+    if best_score < 80:
         logger.info(
             f"KnownException: No fuzzy match for {well}, nearest match was"
-            f" {matches['WELL'][0]} with {well_score=}.",
+            f" {matches['WELL'].iloc[0]} with {float(best_score)=:.1f}.",
             exc_info=True,
             extra={
                 "process_": "Skippy",
@@ -434,6 +424,23 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
             },
         )
         return None
+    else:  # A suitably high match was found, select the one with the "correct" well suffix.
+        db_well_suffix = (
+            mdf.loc[is_best_match, "WELL"]
+            .str.extract(r"[_\s-]?(\w+)$")
+            .iloc[:, 0]
+            .astype(str)
+        )
+        mdf.loc[is_best_match, "well_suffix"] = db_well_suffix
+        matches = mdf[is_best_match]
+        match = matches[matches["well_suffix"] == las_well_suffix]
+
+        if len(match) > 1:
+            raise NotImplementedError(
+                f"More than one database entry was found for [{well}]: UBIs: {[m for m in match['UBI']]}."
+                f"We cannot currently distinguish which should be used."
+            )
+        return match
 
 
 def _calc_fuzz_ratio(text_series: pd.Series, target_string: str) -> pd.Series:
