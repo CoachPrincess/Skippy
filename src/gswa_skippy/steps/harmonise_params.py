@@ -140,7 +140,7 @@ def prepare_headers(
         if section == "Curve_alias":
             continue  # Curves are handled in a separate step.
         for mnemonic in mnemonics:
-            # Preserve existing value from original header
+            # Preserve existing value from original header if present
             prior_value = las.sections[section].get(mnemonic, "").value
 
             # Create temporary header with standardised configuration
@@ -167,22 +167,24 @@ def prepare_headers(
     return las
 
 
-def find_critical_mnemonics(
+def populate_critical_mnemonics(
     las: lasio.LASFile,
     las_filename: Path,
     critical_mnemonics: list[str] = ["WELL"],
     temp_: str = temp_,
 ) -> lasio.LASFile:
-    """Attempt to find Mnemonics that are critical to later functionality.
+    """Try really hard to find Mnemonics that are critical to later functionality.
 
-    For example, finding WELL name in any of the sections.
-    Specifically for wellname "WELL", we fall back to the file name.
+    For example, finding WELL name in any of the sections, or the filename.
+    This substep must come before the fuzzymatch_db substep, which depends on
+    a value for WELL.
 
     Args:
         las: LAS file object at early processing stage, containing original headers.
         las_filename: Filename of the open LAS file.
         critical_mnemonics: List of mnemonics that must have values.
-        temp_: Overwrite the global temp_ string, used for testing.
+        temp_: Overwrite the global temp_ string, that will be added to the mnemonics
+            specified. This is used during tests.
 
     Returns:
         Modified LAS file with required mnemonics populated if possible.
@@ -192,7 +194,7 @@ def find_critical_mnemonics(
     """
 
     def _search(mnemonic: str):
-        """Private search function that returns section for mnemonic if present in LAS."""
+        """Returns the section a mnemonic is in, if it is present in the LAS."""
         for section in las.sections:
             if mnemonic.upper() in section.upper():
                 return section
@@ -200,10 +202,10 @@ def find_critical_mnemonics(
     for mnemonic in critical_mnemonics:
         temp_mnemonic = temp_ + mnemonic
         if not las.params.get(temp_mnemonic).value:
-            found = _search(temp_mnemonic)
-            if "WELL" in mnemonic:  # Assume the filename is the well name
+            section = _search(temp_mnemonic)
+            if mnemonic in ["WELL"]:  # Assume the filename contains the WELL value.
                 las.well[temp_mnemonic].value = las_filename.stem
-            if not found:  # In all other instances, we can't do anything
+            elif not section:  # In all other instances, we can't do anything
                 raise gdt.KnownException(
                     f"A value for [{mnemonic}] could not be found, and it was marked as required."
                 )
@@ -688,7 +690,7 @@ class HarmoniseParams(Step):
         try:
             # Execute harmonisation workflow
             las = prepare_headers(self.input_, config)
-            las = find_critical_mnemonics(las, self.global_cfg["input_"])
+            las = populate_critical_mnemonics(las, self.global_cfg["input_"])
             db_match = fuzzymatch_db(las, db_df)  # May return None if no match
             las = populate_values(las, config, db_match)
             las = id_lookup(las, luts=None)  # Convert database IDs to readable values
