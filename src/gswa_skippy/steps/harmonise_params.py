@@ -11,8 +11,8 @@ from typing import Any
 import lasio
 import pandas as pd
 from fuzzywuzzy import fuzz
-import geo_digital_tools as gdt
-from geo_digital_tools.cygnet import Step
+import gswa_atratus
+from gswa_atratus.cygnet import Step
 
 from gswa_skippy.steps.common import save_las
 

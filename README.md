@@ -54,7 +54,7 @@ License and Acknowledgements
 ----------------------------
 
 This project utilises *lasio* https://pypi.org/project/lasio/ for document parsing and *wellpathpy* https://pypi.org/project/wellpathpy/ to compute deviation paths respectively.
-This project uses GSWA's companion package ``geo-digital-tools``.
+This project uses GSWA's companion package ``gswa-atratus``.
 It does so without modification to the above packages.
 
 This project is subject to copyright.

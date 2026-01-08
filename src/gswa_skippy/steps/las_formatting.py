@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import lasio
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
 from gswa_skippy.steps.common import save_las
 

@@ -9,7 +9,7 @@ import lasio
 import numpy as np
 import pandas as pd
 import wellpathpy as wp
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
 from gswa_skippy.steps.common import save_las
 

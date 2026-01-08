@@ -7,7 +7,7 @@ from typing import Any
 
 import lasio
 import pandas as pd
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
 logger = logging.getLogger(__name__)
 

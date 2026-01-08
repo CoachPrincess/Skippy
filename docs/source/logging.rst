@@ -1,6 +1,6 @@
 Logging
 -------
-Skippy's logging system follows the standard geo-digital-tools logging system.
+Skippy's logging system follows the standard gswa-atratus logging system.
 This logging system is intended to generate reports that help identify and prioritise code and data issues.
 These logs and exceptions are split into those relevant to the SME, and those addressable by the developer/maintainers.
 For example in Skippy, if files are failing due to an unknown mnemonic, the SME can focus on defining it within the SME config.
@@ -47,6 +47,6 @@ The ``extra`` dictionary provides structured context that can be filtered and an
 - ``input_``: Original LAS filename being processed
 
 .. note::
-    Logging in the parent package ``geo_digital_tools`` is under review to improve the structure and interpretability of the logs.
+    Logging in the parent package ``gswa_atratus`` is under review to improve the structure and interpretability of the logs.
     
     The logging implementation in Skippy is also under review, specifically where logging and exceptions are handled.

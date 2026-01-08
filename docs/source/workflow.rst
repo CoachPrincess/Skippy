@@ -11,7 +11,7 @@ Each LAS file is Processed through a series of Steps, as detailed below.
     │◄── Configuration Files (``configs/*.json``)
     │◄┈┈ Optional Input External Database Connection (Parameters & Survey Data)
     │
-    │                 geo-digital-tools.Process
+    │                 gswa-atratus.Process
     └─────► Step 0: SafeReadLas
             └─► Step 1: HarmoniseParams
                 └─► Step 2: HarmoniseCurves
@@ -29,8 +29,8 @@ In addition to the options within :doc:`configuration` files, several user optio
     - ``data_path`` - Location of your extracted input LAS files.
     - ``output_dir`` - Where to save resulting harmonised LAS files and logs.
     - ``sme_config_path`` **(important!)** - Location of the SME configuration JSON file. See :ref:`sme_config` for details.   
-    - ``params_cfg_path`` `(optional)` - `geo-digital-tools` style SQL query JSON for database used to populate metadata fields.
-    - ``desurvey_cfg_path`` `(optional)` - `geo-digital-tools` style SQL query JSON for database used for Desurvey calculation.
+    - ``params_cfg_path`` `(optional)` - `gswa-atratus` style SQL query JSON for database used to populate metadata fields.
+    - ``desurvey_cfg_path`` `(optional)` - `gswa-atratus` style SQL query JSON for database used for Desurvey calculation.
 
 Once these options have been set, process LAS files through the steps by running the script.
 
@@ -45,7 +45,7 @@ Once these options have been set, process LAS files through the steps by running
 
 **Process**
 
-Skippy follows a modular pipeline built on the ``geo_digital_tools.cygnet.Process`` framework.
+Skippy follows a modular pipeline built on the ``gswa_atratus.cygnet.Process`` framework.
 This design ensures maintainable, testable, and extendable code while providing standard :doc:`logging` and error handling.
 All files being harmonised have a separate Process inside the main script. 
 
@@ -66,7 +66,7 @@ All files being harmonised have a separate Process inside the main script.
 **Steps**
 
 Skippy harmonises LAS files using a Process consisting of a pipeline of sequential steps.
-All steps implement the ``geo_digital_tools.cygnet.Step`` interface.
+All steps implement the ``gswa_atratus.cygnet.Step`` interface.
 Each Step in the Process performs one component of the harmonisation, and passes it to the next step.
 If any step returns ``None``, the Process for that file stops and logs the failure.
 
@@ -89,13 +89,13 @@ The ``__main__.py`` Script
     Users without database access should modify their configuration accordingly, or disable them by setting the database cfg_paths to ``None``.
 
 The breakdown of the main script starts with importing the required packages and reading program settings from the SME config.
-``geo_digital_tools`` (to be renamed ``atratus``) is GSWA's companion package that provides generalised tools for geodata programs like Skippy.
+``gswa_atratus`` is GSWA's companion package that provides generalised tools for geodata programs like Skippy.
 
 .. code-block:: python
     :linenos:
     :lineno-start: 1
     
-    import geo_digital_tools as gdt  # Other packages are not shown
+    import gswa_atratus as gdt  # Other packages are not shown
     import gswa_skippy as skippy
 
 First, the SME config described in :ref:`sme_config` is loaded.
@@ -243,13 +243,13 @@ Skippy is currently used to clean large volumes of LAS *metadata*, for integrati
 No *data* validation steps are included, but these could be added to the pipeline.
 For example, checking for anomalous values and missing values.
 To do this, define a new ``Step`` subclass and include it at the end of the ``Process`` in ``__main__.py``.
-The parent Step class is defined in GSWA's geo-digital-tools package.
+The parent Step class is defined in GSWA's gswa-atratus package.
 A custom Step can be created by subclassing this, defining its functions, and executing them in the run() method. 
 An example is shown below.
 
 .. code-block:: python
 
-    from geo_digital_tools import Step
+    from gswa_atratus import Step
     import lasio
 
     def substep_1(las):

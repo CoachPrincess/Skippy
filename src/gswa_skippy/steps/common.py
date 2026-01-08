@@ -8,7 +8,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-import geo_digital_tools as gdt
+import gswa_atratus as gdt
 import lasio
 import pandas as pd
 

@@ -12,7 +12,7 @@ from typing import Any
 
 import lasio
 import pandas as pd
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
 from gswa_skippy.steps.common import save_las
 
