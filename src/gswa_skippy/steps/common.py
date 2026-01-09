@@ -90,10 +90,10 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict[str, Any]) -> None:
     """
     try:
         save_location = Path(cfg["output_dir"]) / subdir
-        save_location.mkdir(parents=True, exist_ok=True)
         new_name = (
             (save_location / cfg["input_"].name).absolute().as_uri().replace("%20", "_")
         )
+        Path(new_name[8:]).parent.mkdir(parents=True, exist_ok=True)
         if "This LAS file was harmonised by the Geological Survey" not in output.other:
             if output.other:
                 output.other += "\n\n"  # Only add line breaks if ~Output already exists
