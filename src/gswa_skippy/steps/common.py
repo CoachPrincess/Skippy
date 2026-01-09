@@ -12,8 +12,6 @@ import gswa_atratus as gdt
 import lasio
 import pandas as pd
 
-# To successfully build the API reference, removed the circular import: `import gswa_skippy as skippy`
-
 logger = logging.getLogger(__name__)
 
 
