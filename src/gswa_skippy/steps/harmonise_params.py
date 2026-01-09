@@ -142,20 +142,23 @@ def prepare_headers(
         for mnemonic in mnemonics:
             # Preserve existing value from original header if present
             prior_value = las.sections[section].get(mnemonic, "").value
+            prior_unit = las.sections[section].get(mnemonic).unit
 
             # Create temporary header with standardised configuration
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
             temp_section.value = prior_value
-            temp_section.unit = cfg["Units"].get(mnemonic, "")
-            # Store metadata as JSON for later processing
+            # temp_section.unit = cfg["Units"].get(mnemonic, "") # Now handled in Convert units
+            temp_section.unit = prior_unit
+
+            # Store metadata as JSON for processing in later steps
             temp_section.descr = json.dumps(
                 dict(
-                    unit=las.sections[section].get(mnemonic).unit,
+                    old_unit=prior_unit,
+                    new_unit=cfg["Units"].get(mnemonic, ""),
                     old_descr=las.sections[section].get(mnemonic).descr,
                     new_descr=cfg["Descriptions"].get(mnemonic, "Not used"),
                 )
             )
-            # We use this dictionary to rewrite a human-readable descr after further updates
 
     # DLM is handled by lasio in a generally useful way, but can break things here.
     try:
@@ -295,7 +298,7 @@ def populate_values(
                 h.mnemonic = old_mnemonic  # Rename temp to original
                 h.descr = (
                     d["new_descr"]
-                    + f' # Source "{new_mnemonic} , {d["unit"]} {h.value}; {old_descr}"'
+                    + f' # Source "{new_mnemonic} , {d["old_unit"]} {h.value}; {old_descr}"'
                 )
                 h.value = new_value
 

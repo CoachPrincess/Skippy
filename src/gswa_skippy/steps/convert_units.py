@@ -6,13 +6,23 @@ import logging
 import re
 from typing import Any
 
+import gswa_atratus
 import lasio
+import pandas as pd
 import utm
 from gswa_atratus.cygnet import Step
 
 from gswa_skippy.steps.common import save_las
 
 logger = logging.getLogger(__name__)
+
+
+class SmeIssue(gswa_atratus.KnownException):
+    pass
+
+
+class DevIssue(gswa_atratus.KnownException):
+    pass
 
 
 def check_latlon(las: lasio.LASFile) -> lasio.LASFile:
@@ -50,6 +60,75 @@ def calc_utm(las: lasio.LASFile) -> lasio.LASFile:
     las.well.YCOORD = coord_utm[1]
     las.well.YCOORD.descr += " # Calculated by Skippy"
     las.other += f"\n# Skippy Calculated UTM Zone {coord_utm[2]}"
+    return las
+
+
+def _check_depth_unit(
+    las: lasio.LASFile,
+    config: dict,
+    df: pd.DataFrame | None = None,
+    check_curves: list[str] = ["DEPTH", "TDD", "TDL"],
+    check_params: list[str] = ["STRT", "STOP", "STEP"],
+):
+    """Return dict containing the unit of config DEPTH + various LAS items + database check.
+
+    Args:
+        las: LAS file with populated LATI/LONG values.
+        config: Expert Config
+        df: Database export (if available)
+        check_curves: List of curve mnemonics whose units to gather for checking.
+        check_params: List of param mnemonics whose units to gather for checking.
+    """
+    # Get configured target unit
+    config_unit = {"config": config["Units"]["DEPTH"]}
+
+    # Check unit of each available LAS item
+    c_units = {m: las.curves[m].unit.lower() for m in check_curves if m in las.curves}
+    p_units = {m: las.params[m].unit.lower() for m in check_params if m in las.params}
+
+    # Check WAPIMS depth value (values always m) against LAS depth value (unvalidated unit)
+    db_units = {"database": "m"}  # TODO compare values and return "m" if match "m"
+
+    # Merge dictionaries using Union | operator
+    units = config_unit | c_units | p_units | db_units
+    return units
+
+
+def convert_depth_unit(las: lasio.LASFile, config: dict, db_df: pd.DataFrame):
+    """Convert DEPTH between metric and imperial.
+
+    Conversion of DEPTH is configured by the value in sme_config.Units.DEPTH
+    """
+    units = _check_depth_unit(las, config, db_df)
+    if all(unit == units["config"] for unit in units.values()):
+        # All units match target. NOTE: I'm not sure if this is always expected / desired.
+        # e.g. Does TDD need to be converted to m, if DEPTH is converted?
+        return las
+    else:  # Units do not match, convert if possible
+        if units["config"] == "m":
+            depth_index = las.depth_m  # Use lasio conversion to m
+        elif units["config"] == "ft":
+            depth_index = las.depth_ft  # use lasio conversion to ft
+        else:  # This will happen for TIME index, etc.
+            raise DevIssue(
+                "LAS Units mismatch config, and conversion is not yet supported."
+            ) from NotImplementedError
+
+        las.curves.DEPTH.data = depth_index
+        las.curves.DEPTH.unit = units["config"]
+
+        # These are handled in LASFile.write(), but we do them now in case later steps need them.
+        las.update_start_stop_step()  # Recalculate from new index
+        las.update_units_from_index_curve()  # Update units for strt stop step
+
+        return las
+
+
+def validate_units(las: lasio.LASFile, config: dict):
+    """Apply standard units as configured by SME.
+
+    Now that unit conversion has been done, ensure las items have the configured unit.
+    """
     return las
 
 
@@ -96,8 +175,13 @@ class ConvertUnits(Step):
             # First normalise precision, then derive UTM coordinates.
             las = check_latlon(self.input_)
             las = calc_utm(las)
+            las = convert_depth_unit(
+                las,
+                self.global_cfg["expert_config"],
+                self.global_cfg["database_df"],
+            )
             return las
-        except Exception as exc:  # pragma: no cover - depends on I/O and lat/lon
+        except Exception as exc:
             self.logger.info(
                 "KnownException:",
                 exc_info=True,
