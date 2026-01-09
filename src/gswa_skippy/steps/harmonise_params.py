@@ -18,6 +18,19 @@ from gswa_skippy.steps.common import save_las
 
 logger = logging.getLogger(__name__)
 
+
+class SmeIssue(gswa_atratus.KnownException):
+    pass
+
+
+class DevIssue(gswa_atratus.KnownException):
+    pass
+
+
+class MnemonicIssue(SmeIssue):
+    pass
+
+
 temp_ = "temp_"
 
 # def configure_params(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
@@ -132,8 +145,9 @@ def prepare_headers(
 
     Note:
         LAS files written and re-read will convert ``temp_`` to ``TEMP_`` due to
-        case normalization. The DLM (delimiter) parameter receives special
-        handling to maintain compatibility with lasio library conventions.
+        case normalization.
+        The DLM (delimiter) parameter receives special handling to maintain
+        compatibility with lasio library conventions.
     """
     # Process each configured section (skip curves - handled separately)
     for section, mnemonics in cfg["Sections"].items():
@@ -209,7 +223,7 @@ def populate_critical_mnemonics(
             if mnemonic in ["WELL"]:  # Assume the filename contains the WELL value.
                 las.well[temp_mnemonic].value = las_filename.stem
             elif not section:  # In all other instances, we can't do anything
-                raise gdt.KnownException(
+                raise MnemonicIssue(
                     f"A value for [{mnemonic}] could not be found, and it was marked as required."
                 )
 
@@ -439,10 +453,10 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
         match = matches[matches["well_suffix"] == las_well_suffix]
 
         if len(match) > 1:
-            raise NotImplementedError(
+            raise SmeIssue(
                 f"More than one database entry was found for [{well}]: UBIs: {[m for m in match['UBI']]}."
-                f"We cannot currently distinguish which should be used."
-            )
+                f" We cannot currently distinguish which should be used."
+            ) from NotImplementedError
         return match
 
 
