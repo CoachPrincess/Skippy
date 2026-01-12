@@ -46,20 +46,26 @@ def calc_utm(las: lasio.LASFile) -> lasio.LASFile:
         las (lasio.LASFile): LAS file with populated LATI/LONG values.
 
     Returns:
-        lasio.LASFile: Input LAS with ``XCOORD`` and ``YCOORD`` populated.
+        lasio.LASFile: Input LAS with ``XCOORD``, ``YCOORD`` and ``ZONE`` populated.
     """
     # ``utm.from_latlon`` returns projected Easting/Northing plus zone info.
     coord_utm = utm.from_latlon(float(las.well.LATI.value), float(las.well.LONG.value))
     coord_utm = (
         (f"{coord_utm[0]:.2f}"),
         (f"{coord_utm[1]:.2f}"),
-        (f"{coord_utm[2]} {coord_utm[3]}"),
+        (f"{coord_utm[2]}{coord_utm[3]}"),
     )
-    las.well.XCOORD = coord_utm[0]
+    las.well.XCOORD.value = coord_utm[0]
+    las.well.XCOORD.unit = "m"
     las.well.XCOORD.descr += " # Calculated by Skippy"
-    las.well.YCOORD = coord_utm[1]
+    las.well.YCOORD.value = coord_utm[1]
+    las.well.YCOORD.unit = "m"
     las.well.YCOORD.descr += " # Calculated by Skippy"
-    las.other += f"\n# Skippy Calculated UTM Zone {coord_utm[2]}"
+    las.well["ZONE"] = lasio.HeaderItem(
+        mnemonic="ZONE",
+        value=coord_utm[2],
+        descr="Surface UTM Zone # Calculated by Skippy",
+    )
     return las
 
 
