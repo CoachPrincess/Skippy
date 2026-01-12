@@ -99,8 +99,8 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict[str, Any]) -> None:
                 output.other += "\n\n"
             output.other += (
                 "# This LAS file was harmonised by the Geological Survey of Western Australia's Skippy tool.\n"
+                "# Available online at https://github.com/Geological-Survey-of-Western-Australia/skippy/\n"
                 f"# Skippy version: {get_skippy_version()}\n"
-                "Available online at https://github.com/Geological-Survey-of-Western-Australia/skippy/\n"
                 f"# Processed at UTC: {datetime.datetime.now(datetime.timezone.utc)}"
             )
         output.write(
