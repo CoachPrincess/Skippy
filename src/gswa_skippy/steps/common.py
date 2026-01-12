@@ -93,11 +93,14 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict[str, Any]) -> None:
         )
         Path(new_name[8:]).parent.mkdir(parents=True, exist_ok=True)
         if "This LAS file was harmonised by the Geological Survey" not in output.other:
+            # Only add disclaimer once
             if output.other:
-                output.other += "\n\n"  # Only add line breaks if ~Output already exists
+                # Only add line breaks if ~Output already has content
+                output.other += "\n\n"
             output.other += (
                 "# This LAS file was harmonised by the Geological Survey of Western Australia's Skippy tool.\n"
                 f"# Skippy version: {get_skippy_version()}\n"
+                "Available online at https://github.com/Geological-Survey-of-Western-Australia/skippy/\n"
                 f"# Processed at UTC: {datetime.datetime.now(datetime.timezone.utc)}"
             )
         output.write(
