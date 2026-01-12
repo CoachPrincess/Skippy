@@ -14,22 +14,16 @@ import pandas as pd
 from fuzzywuzzy import fuzz
 from gswa_atratus.cygnet import Step
 
-from gswa_skippy.steps.common import save_las
+from gswa_skippy.steps.common import (
+    save_las,
+    unit_needs_conversion,
+    convert_unit,
+    SmeIssue,
+    DevIssue,
+    MnemonicIssue,
+)
 
 logger = logging.getLogger(__name__)
-
-
-class SmeIssue(gswa_atratus.KnownException):
-    pass
-
-
-class DevIssue(gswa_atratus.KnownException):
-    pass
-
-
-class MnemonicIssue(SmeIssue):
-    pass
-
 
 temp_ = "temp_"
 

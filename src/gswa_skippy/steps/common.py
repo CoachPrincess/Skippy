@@ -15,6 +15,18 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 
+class SmeIssue(gdt.KnownException):
+    pass
+
+
+class DevIssue(gdt.KnownException):
+    pass
+
+
+class MnemonicIssue(SmeIssue):
+    pass
+
+
 def get_skippy_version() -> str:
     """Get Skippy version without circular import."""
     try:

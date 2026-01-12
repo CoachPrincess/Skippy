@@ -12,17 +12,9 @@ import pandas as pd
 import utm
 from gswa_atratus.cygnet import Step
 
-from gswa_skippy.steps.common import save_las
+from gswa_skippy.steps.common import save_las, SmeIssue, DevIssue
 
 logger = logging.getLogger(__name__)
-
-
-class SmeIssue(gswa_atratus.KnownException):
-    pass
-
-
-class DevIssue(gswa_atratus.KnownException):
-    pass
 
 
 def check_latlon(las: lasio.LASFile) -> lasio.LASFile:

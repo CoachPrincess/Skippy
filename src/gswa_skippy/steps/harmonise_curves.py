@@ -10,7 +10,12 @@ from typing import Any
 import lasio
 from gswa_atratus.cygnet import Step
 
-from gswa_skippy.steps.common import save_las
+from gswa_skippy.steps.common import (
+    save_las,
+    unit_needs_conversion,
+    convert_unit,
+    DevIssue,
+)
 
 logger = logging.getLogger(__name__)
 
