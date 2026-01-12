@@ -177,16 +177,17 @@ def populate_values(
         - Items with value "NOTFOUND" are deleted except for elevation references
         - UPPERCASE ``temp_`` prefixes indicate unexpected file write/read cycle
     """
-    special_mnemonics = [  # Mnemonics that shouldn't be handled here
+    special_mnemonics = [  # Mnemonics with special treatment at the end of this function
         # These will be blank.
         "API",
         "CNTY",
-        "CTRY",  # , or say "Australia"
         # Populated by convert_units
         "XCOORD",
         "YCOORD",
         # Misconfigured
         "RMFB",  # Currently AFB is the preferred alias.
+        # Hardcoded
+        "CTRY",  # = Australia
     ]
 
     sections = ["Version", "Well", "Parameter"]
@@ -243,6 +244,9 @@ def populate_values(
 
             else:  # Remove the original mnemonics - this will ensure correct ordering in las file
                 del las.sections[section][h.mnemonic]
+
+    # Hardcode the items noted above
+    las.well.CTRY.value = "Australia"
 
     return las
 
@@ -543,7 +547,7 @@ def use_ubi_for_uwi(las: lasio.LASFile) -> lasio.LASFile:
         WAPIMS uses a local "UWI" system that differs from international standards.
         The UBI parameter contains the proper international UWI format.
     """
-    las.well.UWI = las.well.UBI.value
+    las.well.UWI.value = las.well.UBI.value
     return las
 
 
