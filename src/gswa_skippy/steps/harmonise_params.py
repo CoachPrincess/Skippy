@@ -16,7 +16,7 @@ from gswa_atratus.cygnet import Step
 
 from gswa_skippy.steps.common import (
     save_las,
-    unit_needs_conversion,
+    check_unit_needs_conversion,
     convert_unit,
     SmeIssue,
     MnemonicIssue,
@@ -82,6 +82,10 @@ def prepare_headers(
                     new_descr=cfg["Descriptions"].get(mnemonic, "Not used"),
                 )
             )
+
+            # Check and try to convert unit if necessary.
+            if check_unit_needs_conversion(item, new_unit):
+                convert_unit(item, new_unit)
 
     # DLM is handled by lasio in a generally useful way, but can break things here.
     try:

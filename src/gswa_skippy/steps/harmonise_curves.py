@@ -10,12 +10,7 @@ from typing import Any
 import lasio
 from gswa_atratus.cygnet import Step
 
-from gswa_skippy.steps.common import (
-    save_las,
-    unit_needs_conversion,
-    convert_unit,
-    DevIssue,
-)
+from gswa_skippy.steps.common import save_las, check_unit_needs_conversion, convert_unit
 
 logger = logging.getLogger(__name__)
 
@@ -123,11 +118,13 @@ class HarmoniseCurves(Step):
         config = self.global_cfg["expert_config"]
         meta_alias_config = config["Sections"]["Curve_alias"]
         descr_config = config["Descriptions"]
+        units_config = config["Units"]
 
         try:
             las = del_low_rank_curves(self.input_, meta_alias_config)
             las = set_curve_mnemonic(las, meta_alias_config)
-            las = set_curve_descriptions(las, descr_config)
+            las = set_curve_units(las, units_config)
+            las = set_curve_descriptions(las, descr_config)  # Perform last for json
             return las
         except Exception as exc:
             self.logger.warning(
@@ -255,6 +252,16 @@ def set_curve_descriptions(las: lasio.LASFile, config: dict[str, Any]) -> lasio.
                 " aren't touched by this function.",
                 exc_info=True,
             )
+    return las
+
+
+def set_curve_units(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASFile:
+    """Update curve units with standardised text, failing if it needs conversion."""
+    for curve in las.curves[:]:
+        unit = config.get(curve.mnemonic, "")
+        if check_unit_needs_conversion(curve, unit):
+            curve, unit = convert_unit(curve, unit)
+        curve.unit = unit
     return las
 
 

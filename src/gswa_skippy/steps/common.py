@@ -125,3 +125,54 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict[str, Any]) -> None:
         logger.debug(f'Saved "{new_name}"')
     except Exception:
         logger.warning(f'Failed to write "{new_name}".', exc_info=True)
+
+
+def convert_unit(
+    item: lasio.HeaderItem | lasio.CurveItem,
+    new_unit: str,
+) -> tuple[lasio.HeaderItem | lasio.CurveItem, str]:
+    """Custom unit conversion for non-depth curves and params."""
+    # if item.mnemonic in ["CAL"]:
+    #     raise SmeIssue(
+    #         f"Units for [{item.mnemonic}] did not match. Was [{item.unit}], target is [{new_unit}]."
+    #     ) from NotImplementedError("A unit conversion method needs to be implemented.")
+    logger.warning(
+        f"KnownException: Not attempting to convert [{item.unit}] to standard unit [{new_unit}] for [{item.mnemonic}]."
+        " Non standard units will appear in output. Implement unit conversion.",
+    )
+    unit = item.unit
+    return item, unit
+
+
+def check_unit_needs_conversion(
+    item: lasio.HeaderItem | lasio.CurveItem,
+    new_unit: str,
+) -> bool:
+    """Check if the source unit matches configured target unit.
+
+    If there is a mismatch, you will likely call convert_unit after this.
+    """
+    if item.unit == "":
+        # If we didn't have a unit originally, assume the best.
+        return False
+    elif item.unit.strip().lower() == new_unit.strip().lower():
+        # If the unit matches, we're okay.
+        return False
+    elif item.mnemonic in ["LATI", "LONG"]:
+        # These units are safe to overwrite.
+        return False
+    elif item.mnemonic in ["STRT", "STOP", "STEP", "DEPTH"]:
+        # Handled by convert_units.convert_depth_unit
+        return False
+    elif item.unit.lower() in ["us/f"]:
+        # If these units match when "f" is replaced by "ft", it's the same
+        unit_ft = item.unit.lower().replace("f", "ft")
+        if unit_ft == new_unit:
+            return False
+        else:
+            raise DevIssue(
+                "An unexpected unit was encountered. Perhaps its a new curve for the SME to provide a unit for?"
+            )
+    else:
+        # Unit mismatch, conversion is required.
+        return True
