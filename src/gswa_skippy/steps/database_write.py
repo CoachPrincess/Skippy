@@ -83,7 +83,7 @@ class WritetoDatabase(Step):
             write_df_to_sqlite(df, db_loc, "gamma")
             return True
         except Exception as exc:
-            self.logger.info(
+            self.logger.warning(
                 "KnownException:",
                 exc_info=True,
                 extra={

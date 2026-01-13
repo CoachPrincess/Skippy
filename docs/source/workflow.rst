@@ -268,12 +268,12 @@ An example is shown below.
         def canhandle(self, input_: lasio.LASFile, global_cfg: dict[str, Any]) -> bool:
             """Specify conditions under which Step is expected to run - e.g. data or config prerequisites."""
             check = {"Data is LAS file": isinstance(input_, lasio.LASFile)}
-            if all(check):
+            if all(check.values()):
                 self.input_ = input_
                 self.global_cfg = global_cfg
                 return True
             else:
-                self.logger.warning(
+                self.logger.critical(
                     "%s did not pass input checks [%s] for file %s",
                     type(self).__name__,
                     check,
@@ -288,7 +288,7 @@ An example is shown below.
                 las = substep_2(las)
                 return las
             except Exception as exc:
-                self.logger.info(
+                self.logger.warning(
                     "KnownException:",
                     exc_info=True,
                     extra={

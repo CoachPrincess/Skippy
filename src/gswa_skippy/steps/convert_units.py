@@ -155,8 +155,8 @@ class ConvertUnits(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            self.logger.warning(
-                "%s did not pass input checks [%s] for file %s",
+            self.logger.critical(
+                "KnownException: %s did not pass input checks [%s] for file %s",
                 type(self).__name__,
                 check,
                 global_cfg["input_"].name,
@@ -180,7 +180,7 @@ class ConvertUnits(Step):
             )
             return las
         except Exception as exc:
-            self.logger.info(
+            self.logger.critical(
                 "KnownException:",
                 exc_info=True,
                 extra={

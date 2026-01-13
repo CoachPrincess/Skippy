@@ -163,8 +163,11 @@ class DeSurvey(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            self.logger.info(
-                f"KnownException: {type(self).__name__} failed check [{check}]."
+            self.logger.critical(
+                "KnownException: %s did not pass input checks [%s] for file %s",
+                type(self).__name__,
+                check,
+                global_cfg["input_"].name,
             )
             return False
 
@@ -188,7 +191,7 @@ class DeSurvey(Step):
             las = calculate_path(self.input_, self.global_cfg["survey_df"])
             return las
         except Exception as exc:
-            self.logger.info(
+            self.logger.warning(
                 "KnownException:",
                 exc_info=True,
                 extra={

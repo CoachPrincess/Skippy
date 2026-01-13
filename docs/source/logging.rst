@@ -30,7 +30,7 @@ In addition to commonly logged context, Skippy includes the Process, Step, and f
 .. code-block:: python
 
    # Standard pattern used in all steps
-   self.logger.info(
+   self.logger.warning(
        "KnownException:",
        exc_info=True,
        extra={

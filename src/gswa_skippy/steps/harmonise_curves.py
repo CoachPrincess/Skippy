@@ -64,7 +64,7 @@ class HarmoniseCurves(Step):
         for k, t in zip(required_global_keys, required_global_types):
             if k in global_cfg.keys():
                 if not isinstance(global_cfg[k], t):
-                    self.logger.info(
+                    self.logger.critical(
                         f"KnownException: Global : {k} was wrong type {t}.",
                         exc_info=True,
                         extra={
@@ -75,7 +75,7 @@ class HarmoniseCurves(Step):
                     )
                     check.append(False)
             else:
-                self.logger.info(
+                self.logger.critical(
                     f"KnownException: Global : {k} missing.",
                     exc_info=True,
                     extra={
@@ -88,7 +88,7 @@ class HarmoniseCurves(Step):
 
         if not isinstance(input_, lasio.LASFile):
             check.append(False)
-            self.logger.info(
+            self.logger.critical(
                 f"KnownException: Input was wrong type {t}.",
                 exc_info=True,
                 extra={
@@ -130,7 +130,7 @@ class HarmoniseCurves(Step):
             las = set_curve_descriptions(las, descr_config)
             return las
         except Exception as exc:
-            self.logger.info(
+            self.logger.warning(
                 "KnownException:",
                 exc_info=True,
                 extra={
@@ -215,7 +215,7 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASF
             curve.mnemonic_temp = None
     if delete_mnemonics:
         logger.debug(
-            f"Curves {delete_mnemonics} do not appear in config."
+            f"KnownException: Curves {delete_mnemonics} are not configured."
             " They will be deleted from the LAS file."
         )
         # TODO las.delete_curve(curve.mnemonic)

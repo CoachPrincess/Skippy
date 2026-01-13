@@ -344,7 +344,7 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
     matches = mdf[is_best_match]
 
     if best_score < 80:
-        logger.info(
+        logger.warning(
             f"KnownException: No fuzzy match for {well}, nearest match was"
             f" {matches['WELL'].iloc[0]} with {float(best_score)=:.1f}.",
             exc_info=True,
@@ -474,7 +474,7 @@ def id_lookup(las: lasio.LASFile, luts: dict[str, Any] | None = None) -> lasio.L
                         "referred to by the corresponding Lookup Table."
                     )
             else:
-                logger.info("KnownException: A Datum reference value was not found.")
+                logger.warning("KnownException: A Datum reference value was not found.")
 
     return las
 
@@ -598,7 +598,7 @@ class HarmoniseParams(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            self.logger.warning(
+            self.logger.critical(
                 "%s did not pass input checks [%s] for file %s",
                 type(self).__name__,
                 check,
@@ -635,7 +635,7 @@ class HarmoniseParams(Step):
             las = use_ubi_for_uwi(las)  # Standardise well identifier
             return las
         except Exception as exc:
-            self.logger.info(
+            self.logger.warning(
                 "KnownException:",
                 exc_info=True,
                 extra={
