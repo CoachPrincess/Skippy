@@ -215,7 +215,8 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASF
             f"KnownException: Curves {delete_mnemonics} are not configured."
             " They will be deleted from the LAS file."
         )
-        # TODO las.delete_curve(curve.mnemonic)
+        for m in delete_mnemonics:
+            las.delete_curve(m)
     return las
 
 
