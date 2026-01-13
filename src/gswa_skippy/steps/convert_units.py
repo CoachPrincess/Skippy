@@ -193,6 +193,90 @@ class ConvertUnits(Step):
         save_las(self.output, self.name, self.global_cfg)
 
 
+# Conversion information from SME
+
+# # Convert caliper data to inches
+# merged_df.loc[merged_df['CAL_UNITS'] == 'nan', 'CAL_OUT'] = merged_df['CAL']
+# merged_df.loc[merged_df['CAL_UNITS'] == 'CM', 'CAL_OUT'] = merged_df['CAL']/2.54
+# merged_df.loc[merged_df['CAL_UNITS'] == 'MM','CAL_OUT'] = merged_df['CAL']/25.4
+# merged_df.loc[merged_df['CAL_UNITS'] == 'IN', 'CAL_OUT'] = merged_df['CAL']
+
+# # Convert density data to g/c3
+# merged_df.loc[merged_df['DENS_UNITS'] == 'nan', 'DENS_OUT'] = merged_df['DENS']
+# merged_df.loc[merged_df['DENS_UNITS'] == 'G/C3', 'DENS_OUT'] = merged_df['DENS']
+
+# # Convert density data to g/c3
+# merged_df.loc[merged_df['DCOR_UNITS'] == 'nan', 'DCOR_OUT'] = merged_df['DCOR']
+# merged_df.loc[merged_df['DCOR_UNITS'] == 'G/C3', 'DCOR_OUT'] = merged_df['DCOR']
+
+# # Convert compressional data to us/f
+# merged_df.loc[merged_df['DTC_UNITS'] == 'nan', 'DTC_OUT'] = merged_df['DTC']
+# merged_df.loc[merged_df['DTC_UNITS'] == 'US/F', 'DTC_OUT'] = merged_df['DTC']
+
+# # Convert shear data to us/f
+# merged_df.loc[merged_df['DTS_UNITS'] == 'nan', 'DTS_OUT'] = merged_df['DTS']
+# merged_df.loc[merged_df['DTS_UNITS'] == 'US/F', 'DTS_OUT'] = merged_df['DTS']
+
+# # Convert gammaray data to gapi
+# merged_df.loc[merged_df['GR_UNITS'] == 'nan', 'GR_OUT'] = merged_df['GR']
+# merged_df.loc[merged_df['GR_UNITS'] == 'GAPI', 'GR_OUT'] = merged_df['GR']
+
+# # Convert neutron data to V/V
+# merged_df.loc[merged_df['NEUT_UNITS'] == 'nan', 'NEUT_OUT'] = merged_df['NEUT']
+# merged_df.loc[merged_df['NEUT_UNITS'] == '%', 'NEUT_OUT'] = merged_df['NEUT']/100
+# merged_df.loc[merged_df['NEUT_UNITS'] == 'V/V', 'NEUT_OUT'] = merged_df['NEUT']
+
+# # Convert deep resistivity data to ohmm
+# merged_df.loc[merged_df['RESD1_UNITS'] == 'nan', 'RESD1_OUT'] = merged_df['RESD1']
+# merged_df.loc[merged_df['RESD1_UNITS'] == 'OHMM', 'RESD1_OUT'] = merged_df['RESD1']
+
+# # Convert deep resistivity data to ohmm
+# merged_df.loc[merged_df['RESD2_UNITS'] == 'nan', 'RESD2_OUT'] = merged_df['RESD2']
+# merged_df.loc[merged_df['RESD2_UNITS'] == 'OHMM', 'RESD2_OUT'] = merged_df['RESD2']
+
+# # Convert gammaray data to gapi
+# merged_df.loc[merged_df['RESM_UNITS'] == 'nan', 'RESM_OUT'] = merged_df['RESM']
+# merged_df.loc[merged_df['RESM_UNITS'] == 'OHMM', 'RESM_OUT'] = merged_df['RESM']
+
+# # Convert gammaray data to gapi
+# merged_df.loc[merged_df['RESS_UNITS'] == 'nan', 'RESS_OUT'] = merged_df['RESS']
+# merged_df.loc[merged_df['RESS_UNITS'] == 'OHMM', 'RESS_OUT'] = merged_df['RESS']
+
+# # Convert spontaneous potential data to mV
+# merged_df.loc[merged_df['SP_UNITS'] == 'nan', 'SP_OUT'] = merged_df['SP']
+# merged_df.loc[merged_df['SP_UNITS'] == 'MV', 'SP_OUT'] = merged_df['SP']
+
+# # Convert photoelectric effect data to B?E
+# merged_df.loc[merged_df['PE_UNITS'] == 'nan', 'PE_OUT'] = merged_df['PE']
+# merged_df.loc[merged_df['PE_UNITS'] == 'B/E', 'PE_OUT'] = merged_df['PE']
+
+# # Convert potassium data to %
+# merged_df.loc[merged_df['POTA_UNITS'] == 'nan', 'POTA_OUT'] = merged_df['POTA']
+# merged_df.loc[merged_df['POTA_UNITS'] == 'V/V', 'POTA_OUT'] = merged_df['POTA']*100
+# merged_df.loc[merged_df['POTA_UNITS'] == 'PPM', 'POTA_OUT'] = merged_df['POTA']/10000
+# merged_df.loc[merged_df['POTA_UNITS'] == '%', 'POTA_OUT'] = merged_df['POTA']
+
+# # Convert thorium data to ppm
+# merged_df.loc[merged_df['THOR_UNITS'] == 'nan', 'THOR_OUT'] = merged_df['THOR']
+# merged_df.loc[merged_df['THOR_UNITS'] == 'PPM', 'THOR_OUT'] = merged_df['THOR']
+# merged_df.loc[merged_df['THOR_UNITS'] == '%', 'THOR_OUT'] = merged_df['THOR']*10000
+
+# # Convert uranium data to ppm
+# merged_df.loc[merged_df['URAN_UNITS'] == 'nan', 'URAN_OUT'] = merged_df['URAN']
+# merged_df.loc[merged_df['URAN_UNITS'] == 'PPM', 'URAN_OUT'] = merged_df['URAN']
+# merged_df.loc[merged_df['URAN_UNITS'] == '%', 'URAN_OUT'] = merged_df['URAN']*10000
+
+# # Convert sonic porosity data to V/V
+# #merged_df.loc[merged_df['SPOR_UNITS'] == 'nan', 'SPOR_OUT'] = merged_df['SPOR']
+# #merged_df.loc[merged_df['SPOR_UNITS'] == '%', 'SPOR_OUT'] = merged_df['SPOR']/100
+# #merged_df.loc[merged_df['SPOR_UNITS'] == 'V/V', 'SPOR_OUT'] = merged_df['SPOR']
+
+# # Convert density porosity data to V/V
+# merged_df.loc[merged_df['DPOR_UNITS'] == 'nan', 'DPOR_OUT'] = merged_df['DPOR']
+# merged_df.loc[merged_df['DPOR_UNITS'] == '%', 'DPOR_OUT'] = merged_df['DPOR']/100
+# merged_df.loc[merged_df['DPOR_UNITS'] == 'V/V', 'DPOR_OUT'] = merged_df['DPOR']
+
+
 # # these are common units and their conversion factors
 # PERC = Unum.unit('%')
 # VV = Unum.unit('V/V',PERC*100)
