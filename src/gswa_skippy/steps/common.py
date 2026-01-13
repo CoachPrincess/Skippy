@@ -144,6 +144,28 @@ def convert_unit(
     return item, unit
 
 
+# fmt: off
+unit_aliases = {
+    "m": ["m", "met", "meter", "meters", "metre", "metres"],
+    "ft": ["ft", "f", "feet"],
+    "gapi": ["gapi", "api"],
+    "in": ["in", "inches", "ins", "inch"],
+    "cm": ["cm", "centimeter", "centimetre", "cent", "centimeters", "centimetres"],
+    "mm": ["mm", "millimeter", "millimetre", "milli", "millimeters", "millimetres"],
+    "g/c3": ["g/c3", "gram/cm3", "g/cc", "g/cm", "g/cm3", "gm/c"],
+    "us/ft": ["us/ft", "us/f", "microsecond/foot", "microsecond/ft", "microsec/ft"],
+    "v/v": ["v/v", "vol/vol", "dec", "decp", "m3/m3", "frac", "unkn", "m3/m"],
+    "%": ["%", "percent", "perc", "pu"],
+    "cps": ["cps", "napi", "ls"],
+    "B/E": ["b/e", "be", "b/el", "bme", "unkn", "unitless"],
+    "ohmm": ["ohmm", "ohm-", "ohm", "ohm.m", "ohms", "ohm/m", "ohms/m"],
+    "mV": ["mv", "m/mn"],
+    "ppm": ["ppm", "parts/million"],
+    "deg": ["deg", "degrees", "degree", "°"],
+}
+# fmt: on
+
+
 def check_unit_needs_conversion(
     item: lasio.HeaderItem | lasio.CurveItem,
     new_unit: str,
@@ -157,32 +179,17 @@ def check_unit_needs_conversion(
     if item.unit == "":
         # If we didn't have a unit originally, assume the best.
         return False
+    if old_unit in unit_aliases[new_unit]:
+        # Old unit is a known alias of the target alias.
+        return False
     elif item.mnemonic in ["LATI", "LONG"]:
         # These units are safe to overwrite.
         return False
     elif item.mnemonic in ["STRT", "STOP", "STEP", "DEPTH"]:
         # Handled by convert_units.convert_depth_unit
         return False
-    elif new_unit == "in" and old_unit == "inch":
-        # inch == in
-        return False
-    elif new_unit == "g/c3" and old_unit == "g/cc":
-        # cc == c3 for cubic cm
-        return False
-    elif new_unit == "b/e" and old_unit == "b/el":
-        # b/e == b/el
-        return False
-    elif new_unit == "gapi" and old_unit in ["api", "aapi"]:
-        # api and gapi are the same
-        return False
-    elif new_unit == "v/v" and old_unit in ["%", "perc", "pu"]:
-        # % == "PERC" == "v/v" == PU
-        return False
-    elif old_unit.strip().replace(".", "") == new_unit:
+    elif old_unit.strip().replace(".", "") == new_unit.lower():
         # If the cleaned unit matches, we're okay.
-        return False
-    elif old_unit == ["us/f"] and (old_unit.replace("f", "ft") == new_unit):
-        # If these units match when "f" is replaced by "ft", it's the same
         return False
     else:
         # Unit mismatch, conversion is required.
