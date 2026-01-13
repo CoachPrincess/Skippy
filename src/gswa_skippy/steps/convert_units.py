@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any
 
 import gswa_atratus
@@ -12,12 +11,12 @@ import pandas as pd
 import utm
 from gswa_atratus.cygnet import Step
 
-from gswa_skippy.steps.common import save_las, SmeIssue, DevIssue
+from gswa_skippy.steps.common import DevIssue, save_las
 
 logger = logging.getLogger(__name__)
 
 
-def check_latlon(las: lasio.LASFile) -> lasio.LASFile:
+def clean_latlon(las: lasio.LASFile) -> lasio.LASFile:
     """Normalise latitude/longitude precision to six decimal places.
 
     Args:
@@ -26,8 +25,10 @@ def check_latlon(las: lasio.LASFile) -> lasio.LASFile:
     Returns:
         lasio.LASFile: Input LAS with formatted latitude/longitude values.
     """
-    las.well.LATI = f"{float(las.well.LATI.value):.6f}"
-    las.well.LONG = f"{float(las.well.LONG.value):.6f}"
+    las.well.LATI.value = f"{float(las.well.LATI.value):.6f}"
+    las.well.LATI.unit = "deg"
+    las.well.LONG.value = f"{float(las.well.LONG.value):.6f}"
+    las.well.LONG.unit = "deg"
     return las
 
 
@@ -170,9 +171,8 @@ class ConvertUnits(Step):
             occurs (error is logged for visibility).
         """
         try:
-            # First normalise precision, then derive UTM coordinates.
-            las = check_latlon(self.input_)
-            las = calc_utm(las)
+            las = calc_utm(self.input_)
+            las = clean_latlon(las)
             las = convert_depth_unit(
                 las,
                 self.global_cfg["expert_config"],
