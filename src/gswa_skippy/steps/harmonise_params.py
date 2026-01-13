@@ -19,7 +19,6 @@ from gswa_skippy.steps.common import (
     unit_needs_conversion,
     convert_unit,
     SmeIssue,
-    DevIssue,
     MnemonicIssue,
 )
 
@@ -64,21 +63,22 @@ def prepare_headers(
             continue  # Curves are handled in a separate step.
         for mnemonic in mnemonics:
             # Preserve existing value from original header if present
-            prior_value = las.sections[section].get(mnemonic, "").value
-            prior_unit = las.sections[section].get(mnemonic).unit
+            item = las.sections[section].get(mnemonic, "")
+            prior_value = item.value
+            prior_unit = item.unit
 
             # Create temporary header with standardised configuration
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
             temp_section.value = prior_value
-            # temp_section.unit = cfg["Units"].get(mnemonic, "") # Now handled in Convert units
+            new_unit = cfg["Units"].get(mnemonic, "")  # Also handled in Convert units
             temp_section.unit = prior_unit
 
             # Store metadata as JSON for processing in later steps
             temp_section.descr = json.dumps(
                 dict(
                     old_unit=prior_unit,
-                    new_unit=cfg["Units"].get(mnemonic, ""),
-                    old_descr=las.sections[section].get(mnemonic).descr,
+                    new_unit=new_unit,
+                    old_descr=item.descr,
                     new_descr=cfg["Descriptions"].get(mnemonic, "Not used"),
                 )
             )
@@ -226,7 +226,7 @@ def populate_values(
                 )
                 h.value = new_value
 
-                if h.value in ["NOTFOUND"]:
+                if h.value in ["NOTFOUND", "NOTCNFGD"]:
                     if h.mnemonic in ["EKB", "ERT", "EDF"]:
                         pass  # These are deleted after populate_datums()
                     else:
@@ -278,12 +278,7 @@ def _populate_value_from_alias(
     try:
         mnemonic_aliases = cfg[mnemonic]
     except KeyError:
-        return (
-            "",
-            "NOTFOUND",
-            "Aliases for this value were not present in the config, perhaps it was"
-            " configured to come from an online database but not found.",
-        )
+        return ("", "NOTCNFGD", "Aliases are not defined in the SME config.")
     for alias in mnemonic_aliases:
         for section in sections:
             if alias in las.sections[section]:
@@ -292,10 +287,15 @@ def _populate_value_from_alias(
                     las.sections[section][alias].value,
                     las.sections[section][alias].descr,
                 )
-    return ("", "NOTFOUND", "An aliased value could not be determined.")
+    else:  # No aliases found in any section of this file
+        return (
+            "",
+            "NOTFOUND",
+            "No configured aliases of this mnemonic exist in the LAS file.",
+        )
 
 
-def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
+def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame | None) -> pd.Series | None:
     """Find the best matching database record for the current LAS file.
 
     Performs fuzzy string matching on well names with additional numeric validation.
@@ -323,6 +323,9 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
         TODO: Handle re-entry wells with same numeric component but different suffixes.
         Fuzzy score threshold of 80 provides good balance between precision and recall.
     """
+    if mdf is None:
+        return None  # No match if there's no Database.
+
     # Extract and normalize well name for fuzzy matching
     well = las.well.get(f"{temp_}WELL").value
     # Normalize: lowercase, replace hyphens/underscores with spaces for consistent matching
@@ -370,6 +373,10 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
                 f"More than one database entry was found for [{well}]: UBIs: {[m for m in match['UBI']]}."
                 f" We cannot currently distinguish which should be used."
             ) from NotImplementedError
+        elif len(match) == 0:
+            # raise SmeIssue(f"No database entry was found for [{well}].")
+            match = None
+
         return match
 
 
@@ -506,7 +513,8 @@ def populate_datums(
     """
     datum = las.params.get("DATUM").value
     if not datum:
-        las.params.DATUM.value = "NOTFOUND"
+        las.params.DATUM = "NOTFOUND"
+
     if db_match is not None:
         descr = (
             f"{las.params.get(datum).descr.split('#')[0]}"
@@ -541,7 +549,9 @@ def use_ubi_for_uwi(las: lasio.LASFile) -> lasio.LASFile:
         WAPIMS uses a local "UWI" system that differs from international standards.
         The UBI parameter contains the proper international UWI format.
     """
-    las.well.UWI.value = las.well.UBI.value
+    ubi = las.well.get("UBI")
+    if ubi:  # we won't have one if we don't have a DB match, or one in the orignal file
+        las.well.UWI.value = las.well.UBI.value
     return las
 
 
@@ -623,7 +633,7 @@ class HarmoniseParams(Step):
         """
         # Extract configuration and database from global settings
         config: dict = self.global_cfg["expert_config"]
-        db_df: pd.DataFrame = self.global_cfg.get("database_df", None)
+        db_df: pd.DataFrame | None = self.global_cfg.get("database_df", None)
         try:
             # Execute harmonisation workflow
             las = prepare_headers(self.input_, config)
