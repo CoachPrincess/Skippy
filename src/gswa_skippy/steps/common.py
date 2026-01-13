@@ -139,7 +139,7 @@ def convert_unit(
     logger.warning(
         f"KnownException: Not attempting to convert [{item.unit}] to standard unit [{new_unit}] for [{item.mnemonic}]."
         " Non standard units will appear in output. Implement unit conversion.",
-    )
+    )  # TODO implement unit conversion - probably using pint
     unit = item.unit
     return item, unit
 
@@ -152,11 +152,10 @@ def check_unit_needs_conversion(
 
     If there is a mismatch, you will likely call convert_unit after this.
     """
+    old_unit = item.unit.lower()
+
     if item.unit == "":
         # If we didn't have a unit originally, assume the best.
-        return False
-    elif item.unit.strip().lower() == new_unit.strip().lower():
-        # If the unit matches, we're okay.
         return False
     elif item.mnemonic in ["LATI", "LONG"]:
         # These units are safe to overwrite.
@@ -164,15 +163,27 @@ def check_unit_needs_conversion(
     elif item.mnemonic in ["STRT", "STOP", "STEP", "DEPTH"]:
         # Handled by convert_units.convert_depth_unit
         return False
-    elif item.unit.lower() in ["us/f"]:
+    elif new_unit == "in" and old_unit == "inch":
+        # inch == in
+        return False
+    elif new_unit == "g/c3" and old_unit == "g/cc":
+        # cc == c3 for cubic cm
+        return False
+    elif new_unit == "b/e" and old_unit == "b/el":
+        # b/e == b/el
+        return False
+    elif new_unit == "gapi" and old_unit in ["api", "aapi"]:
+        # api and gapi are the same
+        return False
+    elif new_unit == "v/v" and old_unit in ["%", "perc", "pu"]:
+        # % == "PERC" == "v/v" == PU
+        return False
+    elif old_unit.strip().replace(".", "") == new_unit:
+        # If the cleaned unit matches, we're okay.
+        return False
+    elif old_unit == ["us/f"] and (old_unit.replace("f", "ft") == new_unit):
         # If these units match when "f" is replaced by "ft", it's the same
-        unit_ft = item.unit.lower().replace("f", "ft")
-        if unit_ft == new_unit:
-            return False
-        else:
-            raise DevIssue(
-                "An unexpected unit was encountered. Perhaps its a new curve for the SME to provide a unit for?"
-            )
+        return False
     else:
         # Unit mismatch, conversion is required.
         return True
