@@ -139,7 +139,7 @@ class ConvertUnits(Step):
         """
         check = {
             "Input has LATI and LONG params.": (
-                "LATI" in input_.params and "LONG" in input_.params
+                "LATI" in input_.well and "LONG" in input_.well
             )
         }
         if any(check.values()):
