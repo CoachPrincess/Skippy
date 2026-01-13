@@ -123,14 +123,6 @@ def convert_depth_unit(las: lasio.LASFile, config: dict, db_df: pd.DataFrame):
         return las
 
 
-def validate_units(las: lasio.LASFile, config: dict):
-    """Apply standard units as configured by SME.
-
-    Now that unit conversion has been done, ensure las items have the configured unit.
-    """
-    return las
-
-
 class ConvertUnits(Step):
     """Convert latitude/longitude values to projected UTM coordinates."""
 
