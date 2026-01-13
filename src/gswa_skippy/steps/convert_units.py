@@ -150,7 +150,7 @@ class ConvertUnits(Step):
                 "LATI" in input_.params and "LONG" in input_.params
             )
         }
-        if all(check):
+        if any(check.values()):
             self.input_ = input_
             self.global_cfg = global_cfg
             return True

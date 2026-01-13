@@ -44,9 +44,9 @@ class WritetoDatabase(Step):
             previous steps have already validated and processed the data.
         """
         # Accept all inputs - no validation checks for this final processing stage
-        check = [True]
+        check = {"This has no checks": True}
 
-        if all(check):
+        if all(check.values()):
             self.input_ = input_
             self.global_cfg = global_cfg
             return True

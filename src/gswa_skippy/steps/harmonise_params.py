@@ -593,7 +593,7 @@ class HarmoniseParams(Step):
             "Parameter config exists": "Sections" in global_cfg["expert_config"]
             and isinstance(global_cfg["expert_config"]["Sections"], dict),
         }
-        if all(check):
+        if all(check.values()):
             self.input_ = input_
             self.global_cfg = global_cfg
             return True

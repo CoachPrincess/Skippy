@@ -147,15 +147,15 @@ class DeSurvey(Step):
         """
         # Extract UWI from LAS file and filter survey data for this well
         # TODO confirm behaviour if file UWI empty
-        uwi_from_las = input_.well.UWI.value
         survey_df = global_cfg["survey_df"]
-        well_survey_df = survey_df[survey_df["BoreholeId"] == uwi_from_las]
+        well_survey_df = survey_df[survey_df["BoreholeId"] == input_.well.UWI.value]
 
         check = {
             "Input is valid": isinstance(input_, lasio.LASFile),
-            "LASFile has UWI": uwi_from_las != "",
             "Survey data loaded": isinstance(global_cfg.get("survey_df"), pd.DataFrame),
-            "Survey database contains current borehole UWI": len(well_survey_df) > 0,
+            "LASFile has UWI": input_.well.UWI.value != "",
+            "Survey database contains matching borehole UWI": len(well_survey_df) > 0,
+            "LASFile has DATUM": input_.well.get("DATUM").value != "",
         }
 
         if all(check.values()):
