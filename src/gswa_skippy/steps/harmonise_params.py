@@ -126,16 +126,21 @@ def populate_critical_mnemonics(
     def _search(mnemonic: str):
         """Returns the section a mnemonic is in, if it is present in the LAS."""
         for section in las.sections:
-            if mnemonic.upper() in section.upper():
+            if mnemonic in las.sections[section]:
                 return section
 
     for mnemonic in critical_mnemonics:
         temp_mnemonic = temp_ + mnemonic
-        if not las.params.get(temp_mnemonic).value:
-            section = _search(temp_mnemonic)
-            if mnemonic in ["WELL"]:  # Assume the filename contains the WELL value.
+        section = _search(temp_mnemonic)
+        if not section:  # In all other instances, we can't do anything
+            raise MnemonicIssue(
+                f"A value for [{mnemonic}] could not be found, and it was marked as required."
+            )
+        elif not las.sections[section].get(temp_mnemonic).value:
+            if mnemonic in ["WELL"]:
+                # Hope the filename contains the WELL value.
                 las.well[temp_mnemonic].value = las_filename.stem
-            elif not section:  # In all other instances, we can't do anything
+            else:
                 raise MnemonicIssue(
                     f"A value for [{mnemonic}] could not be found, and it was marked as required."
                 )
