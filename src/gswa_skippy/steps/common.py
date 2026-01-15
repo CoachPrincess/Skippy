@@ -152,7 +152,7 @@ unit_aliases = {
     "cm": ["cm", "centimeter", "centimetre", "cent", "centimeters", "centimetres"],
     "mm": ["mm", "millimeter", "millimetre", "milli", "millimeters", "millimetres"],
     "g/c3": ["g/c3", "gram/cm3", "g/cc", "g/cm", "g/cm3", "gm/c"],
-    "us/ft": ["us/ft", "us/f", "microsecond/foot", "microsecond/ft", "microsec/ft"],
+    "us/ft": ["us/ft", "us/f", "microsecond/foot", "microsecond/ft", "microsec/ft", "uspf"],
     "v/v": ["v/v", "vol/vol", "dec", "decp", "m3/m3", "frac", "unkn", "m3/m"],
     "%": ["%", "percent", "perc", "pu"],
     "cps": ["cps", "napi", "ls"],
