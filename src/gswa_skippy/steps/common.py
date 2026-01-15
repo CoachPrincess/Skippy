@@ -178,7 +178,7 @@ def check_unit_needs_conversion(
     if item.unit == "":
         # If we didn't have a unit originally, assume the best.
         return False
-    if old_unit in unit_aliases[new_unit]:
+    if old_unit in unit_aliases.get(new_unit, []):
         # Old unit is a known alias of the target alias.
         return False
     elif item.mnemonic in ["LATI", "LONG"]:
