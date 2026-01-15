@@ -135,6 +135,9 @@ def convert_unit(
 
     Note: Currently unimplemented and simply returns the old unit.
     """
+    if item.mnemonic in ["DEPTH", "STRT", "STOP", "STEP"]:
+        return item, item.unit
+
     logger.warning(
         f"KnownException: Not attempting to convert [{item.unit}] to standard unit [{new_unit}] for [{item.mnemonic}]."
         " Non standard units will appear in output. Implement unit conversion.",
@@ -184,12 +187,12 @@ def check_unit_needs_conversion(
     elif item.mnemonic in ["LATI", "LONG"]:
         # These units are safe to overwrite.
         return False
-    elif item.mnemonic in ["STRT", "STOP", "STEP", "DEPTH"]:
-        # Handled by convert_units.convert_depth_unit
-        return False
     elif old_unit.strip().replace(".", "") == new_unit.lower():
         # If the cleaned unit matches, we're okay.
         return False
+    elif item.mnemonic in ["STRT", "STOP", "STEP", "DEPTH"]:
+        # Handled by convert_units.convert_depth_unit
+        return True
     else:
         # Unit mismatch, conversion is required.
         return True
