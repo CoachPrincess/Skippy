@@ -131,11 +131,10 @@ def convert_unit(
     item: lasio.HeaderItem | lasio.CurveItem,
     new_unit: str,
 ) -> tuple[lasio.HeaderItem | lasio.CurveItem, str]:
-    """Custom unit conversion for non-depth curves and params."""
-    # if item.mnemonic in ["CAL"]:
-    #     raise SmeIssue(
-    #         f"Units for [{item.mnemonic}] did not match. Was [{item.unit}], target is [{new_unit}]."
-    #     ) from NotImplementedError("A unit conversion method needs to be implemented.")
+    """Update item.value by converting values from item.unit to new_unit.
+
+    Note: Currently unimplemented and simply returns the old unit.
+    """
     logger.warning(
         f"KnownException: Not attempting to convert [{item.unit}] to standard unit [{new_unit}] for [{item.mnemonic}]."
         " Non standard units will appear in output. Implement unit conversion.",

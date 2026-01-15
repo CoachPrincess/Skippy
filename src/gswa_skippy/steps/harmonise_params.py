@@ -68,20 +68,20 @@ def prepare_headers(
             prior_unit = item.unit
 
             # Check and try to convert unit if necessary.
-            new_unit = cfg["Units"].get(mnemonic, "")
-            if check_unit_needs_conversion(item, new_unit):
-                item, new_unit = convert_unit(item, new_unit)
+            target_unit = cfg["Units"].get(mnemonic, "")
+            if check_unit_needs_conversion(item, target_unit):
+                item, _ = convert_unit(item, target_unit)
 
             # Create temporary header with standardised configuration
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
-            temp_section.value = prior_value
-            temp_section.unit = new_unit  # If not converted, new_unit == prior_unit
+            temp_section.value = item.value
+            temp_section.unit = item.unit
 
             # Store metadata as JSON for processing in later steps
             temp_section.descr = json.dumps(
                 dict(
                     old_unit=prior_unit,
-                    new_unit=new_unit,
+                    new_unit=item.unit,
                     old_descr=item.descr,
                     new_descr=cfg["Descriptions"].get(mnemonic, "Not used"),
                 )
