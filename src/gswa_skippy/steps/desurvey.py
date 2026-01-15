@@ -57,8 +57,8 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
 
     # Apply wellhead surface coordinates to transform path to real-world position
     out = out.to_wellhead(
-        surface_northing=float(las.well.XCOORD.value),
-        surface_easting=float(las.well.YCOORD.value),
+        surface_northing=float(las.well.YCOORD.value),
+        surface_easting=float(las.well.XCOORD.value),
     )
     # Extract datum elevation for TVDSS (True Vertical Depth Sub-Sea) calculations
     # TODO: Populate this value and double check result
@@ -74,8 +74,8 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
     # Note that intellisense will point to the wrong "resample" method here. Check minimum_curvature.resample.
     resampled = out.resample(las_depths)
     # Extract spatial coordinates from resampled path
-    x = resampled.northing
-    y = resampled.easting
+    x = resampled.easting
+    y = resampled.northing
     z = resampled.depth
 
     # Handle array length mismatches by padding with NaN values
