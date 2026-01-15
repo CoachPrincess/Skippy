@@ -157,7 +157,7 @@ class DeSurvey(Step):
             "Survey data loaded": isinstance(global_cfg.get("survey_df"), pd.DataFrame),
             "LASFile has UWI": input_.well.get("UWI").value != "",
             "Survey database contains matching borehole UWI": len(well_survey_df) > 0,
-            "LASFile has DATUM": input_.well.get("DATUM").value != "",
+            "LASFile has DATUM": input_.params.get("DATUM").value != "",
         }
 
         if all(check.values()):
