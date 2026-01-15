@@ -153,7 +153,6 @@ class DeSurvey(Step):
         ]
 
         check = {
-            "Input is valid": isinstance(input_, lasio.LASFile),
             "Survey data loaded": isinstance(global_cfg.get("survey_df"), pd.DataFrame),
             "LASFile has UWI": input_.well.get("UWI").value != "",
             "Survey database contains matching borehole UWI": len(well_survey_df) > 0,
@@ -166,10 +165,9 @@ class DeSurvey(Step):
             return True
         else:
             self.logger.critical(
-                "KnownException: %s did not pass input checks [%s] for file %s",
+                "KnownException: %s did not pass input checks [%s]",
                 type(self).__name__,
                 check,
-                global_cfg["input_"].name,
             )
             return False
 
