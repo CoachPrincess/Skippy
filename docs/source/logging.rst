@@ -50,3 +50,6 @@ The ``extra`` dictionary provides structured context that can be filtered and an
     Logging in the parent package ``gswa_atratus`` is under review to improve the structure and interpretability of the logs.
     
     The logging implementation in Skippy is also under review, specifically where logging and exceptions are handled.
+
+You may start to see SmeIssue, DevIssue, or even MnemonicIssue throughout the codebase and logs. 
+These are intitial attemps to capture Python Exceptions, redirect and translate them to actionable items with a geoscience explanation.
