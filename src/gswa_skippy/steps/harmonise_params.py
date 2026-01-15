@@ -236,7 +236,7 @@ def populate_values(
                 h.value = new_value
 
                 if h.value in ["NOTFOUND", "NOTCNFGD"]:
-                    if h.mnemonic in ["EKB", "ERT", "EDF"]:
+                    if h.mnemonic in ["DATUM", "EKB", "ERT", "EDF"]:
                         pass  # These are deleted after populate_datums()
                     else:
                         logger.debug(
@@ -475,7 +475,7 @@ def id_lookup(las: lasio.LASFile, luts: dict[str, Any] | None = None) -> lasio.L
             # Chain conversions: value -> float -> int -> str to handle various formats
             # e.g., "1.0" -> 1.0 -> 1 -> "1" for consistent lookup
             las_datum_val = las.sections[section].get(mnemonic).value
-            if las_datum_val:
+            if las_datum_val and las_datum_val != "NOTCNFGD":
                 id_value = str(int(float(las_datum_val)))
                 # Lookup the human-readable name for this ID
                 id_name = lut.get(id_value)
@@ -534,8 +534,8 @@ def populate_datums(
     else:
         pass  # TODO consider appropriate behaviour here - keep all elev fields?
 
-    for param in ["EKB", "ERT", "EDF"]:
-        if las.params.get(param).value == "NOTFOUND":
+    for param in ["EKB", "ERT", "EDF", "DATUM"]:
+        if las.params.get(param).value in ["NOTFOUND", "NOTCNFGD"]:
             del las.params[param]
 
     return las
