@@ -67,11 +67,15 @@ def prepare_headers(
             prior_value = item.value
             prior_unit = item.unit
 
+            # Check and try to convert unit if necessary.
+            new_unit = cfg["Units"].get(mnemonic, "")
+            if check_unit_needs_conversion(item, new_unit):
+                item, new_unit = convert_unit(item, new_unit)
+
             # Create temporary header with standardised configuration
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
             temp_section.value = prior_value
-            new_unit = cfg["Units"].get(mnemonic, "")  # Also handled in Convert units
-            temp_section.unit = prior_unit
+            temp_section.unit = new_unit  # If not converted, new_unit == prior_unit
 
             # Store metadata as JSON for processing in later steps
             temp_section.descr = json.dumps(
@@ -82,10 +86,6 @@ def prepare_headers(
                     new_descr=cfg["Descriptions"].get(mnemonic, "Not used"),
                 )
             )
-
-            # Check and try to convert unit if necessary.
-            if check_unit_needs_conversion(item, new_unit):
-                convert_unit(item, new_unit)
 
     # DLM is handled by lasio in a generally useful way, but can break things here.
     try:
