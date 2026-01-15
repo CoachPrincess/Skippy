@@ -3,8 +3,7 @@
         "data_path": "skippy/inputs",
         "output_dir": "skippy/outputs",
         "params_cfg_path": "configs/database_well_metadata.json",
-        "desurvey_cfg_path": "configs/database_survey_data.json",
-        "metric_distance": true
+        "desurvey_cfg_path": "configs/database_survey_data.json"
     },
     "Sections": {
         "Version": [

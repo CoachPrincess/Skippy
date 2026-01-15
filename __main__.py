@@ -16,8 +16,8 @@ import itertools
 import json
 from pathlib import Path
 
-import geo_digital_tools as gdt
-from geo_digital_tools import cygnet
+import gswa_atratus as gdt
+from gswa_atratus import cygnet
 from tqdm import tqdm
 
 import gswa_skippy as skippy
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     step_1 = skippy.HarmoniseParams("Step_1_HarmoniseParams", save=True)
     step_2 = skippy.HarmoniseCurves("Step_2_MetaDataValidation", save=True)
     step_3 = skippy.MergeCurves("Step_3_CurveMerging", save=True)
-    step_4 = skippy.ConvertUnits("Step_4_CalculateUnits", save=False)
+    step_4 = skippy.ConvertUnits("Step_4_CalculateUnits", save=True)
     step_5 = skippy.DeSurvey("Step_5_Desurvey", save=True)
     step_6 = skippy.WritetoDatabase("Step_6_DB_Load")
 

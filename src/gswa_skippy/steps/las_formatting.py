@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import lasio
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
 from gswa_skippy.steps.common import save_las
 
@@ -57,15 +57,15 @@ class SafeReadLas(Step):
         for k, t in zip(required_global_keys, required_global_types):
             if k in global_cfg.keys():
                 if not isinstance(global_cfg[k], t):
-                    logger.info(f"KnownException: Global : {k} was wrong type {t}.")
+                    logger.critical(f"KnownException: Global : {k} was wrong type {t}.")
                     check.append(False)
             else:
-                logger.info(f"KnownException: Global : {k} missing.")
+                logger.critical(f"KnownException: Global : {k} missing.")
                 check.append(False)
 
         # check inputs
         if not isinstance(input_, Path):
-            logger.info(
+            logger.critical(
                 f"KnownException: {input_} was wrong type [{type(input_)}].",
                 exc_info=True,
                 extra={
@@ -76,7 +76,7 @@ class SafeReadLas(Step):
             )
             check.append(False)
         if "station" in str(global_cfg["input_"].name).lower():
-            logger.info(
+            logger.critical(
                 "KnownException: Station files not supported.",
                 exc_info=True,
                 extra={
@@ -87,7 +87,7 @@ class SafeReadLas(Step):
             )
             check.append(False)
         if input_.suffix.lower() != ".las":
-            logger.info(
+            logger.critical(
                 "KnownException: Input filepath is not a .las file.",
                 exc_info=True,
                 extra={
@@ -124,7 +124,7 @@ class SafeReadLas(Step):
             las = lasio.read(self.input_, engine="normal")
             return las
         except Exception as exc:
-            self.logger.info(
+            self.logger.critical(
                 "KnownException:",
                 exc_info=True,
                 extra={

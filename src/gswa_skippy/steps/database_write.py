@@ -7,7 +7,7 @@ from typing import Any
 
 import lasio
 import pandas as pd
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
 logger = logging.getLogger(__name__)
 
@@ -44,9 +44,9 @@ class WritetoDatabase(Step):
             previous steps have already validated and processed the data.
         """
         # Accept all inputs - no validation checks for this final processing stage
-        check = [True]
+        check = {"This has no checks": True}
 
-        if all(check):
+        if all(check.values()):
             self.input_ = input_
             self.global_cfg = global_cfg
             return True
@@ -83,7 +83,7 @@ class WritetoDatabase(Step):
             write_df_to_sqlite(df, db_loc, "gamma")
             return True
         except Exception as exc:
-            self.logger.info(
+            self.logger.warning(
                 "KnownException:",
                 exc_info=True,
                 extra={

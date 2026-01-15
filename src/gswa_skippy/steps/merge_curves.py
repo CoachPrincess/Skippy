@@ -12,7 +12,7 @@ from typing import Any
 
 import lasio
 import pandas as pd
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
 from gswa_skippy.steps.common import save_las
 
@@ -189,7 +189,7 @@ class MergeCurves(Step):
             self.global_cfg = global_cfg
             return True
         else:
-            self.logger.info(
+            self.logger.critical(
                 f"KnownException: {type(self).__name__} failed check [{check}].",
                 exc_info=True,
                 extra={
@@ -220,7 +220,7 @@ class MergeCurves(Step):
             las = correct_curves(self.input_, self.global_cfg["expert_config"])
             return las
         except Exception as exc:
-            self.logger.info(
+            self.logger.warning(
                 "KnownException:",
                 exc_info=True,
                 extra={

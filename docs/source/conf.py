@@ -77,8 +77,8 @@ autodoc_default_options = {
     "exclude-members": "__weakref__",
 }
 
-# Mock imports for autodoc because geo_digital_tools has an f-string syntax error
-autodoc_mock_imports = ["geo_digital_tools"]
+# Mock imports for autodoc because gswa_atratus has an f-string syntax error
+autodoc_mock_imports = ["gswa_atratus"]
 
 # Todo extension settings
 todo_include_todos = True

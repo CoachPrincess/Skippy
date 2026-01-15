@@ -132,8 +132,8 @@ Well metadata are queried using the ``database_well_metadata.json`` config, and 
 
 Well survey data are queried using the ``database_survey_data.json`` config, and used for desurvey calculation in :ref:`desurvey`, an optional final step.
 
-Database configs use the geo_digital_tools database configuration, which uses SQLAlchemy.
-Documentation for geo-digital-tools are available at https://github.com/Geological-Survey-of-Western-Australia.
+Database configs use the gswa_atratus database configuration, which uses SQLAlchemy.
+Documentation for gswa-atratus are available at https://github.com/Geological-Survey-of-Western-Australia.
 The actual SQL database connection is handled by SQLAlchemy, which requires a valid connection url.
 The typical form is ``dialect+driver://username:password@host:port/database``
 See https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls for details.
@@ -141,9 +141,9 @@ See https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls for detail
 **Option 1: Local Database**
 
 Point the ``sqlalchemy.url`` in the database config files to a local SQL Server or SQLite instance.
-Then, adjust the SQL query by following the `geo-digital-tools documentation`_.
+Then, adjust the SQL query by following the `gswa-atratus documentation`_.
 
-.. _geo-digital-tools documentation: https://https://github.com/Geological-Survey-of-Western-Australia/
+.. _gswa-atratus documentation: https://https://github.com/Geological-Survey-of-Western-Australia/gswa-atratus
 
 **Option 2: Pre-loaded DataFrames**
 
@@ -197,7 +197,7 @@ The harmonise_params id_lookup populates values into the mnemonics.
 
 Database integration is handled through the ``load_wapims_data()`` function in ``steps/common.py``.
 
-The function uses ``geo_digital_tools`` for database connection management:
+The function uses ``gswa_atratus`` for database connection management:
 
 - Connects to WAPIMS via SQLAlchemy (connection string in JSON config)
 - Executes SQL queries defined in the configuration files
@@ -211,25 +211,25 @@ Configuration Reference
 -----------------------
 Steps are controlled by the following configuration options.
 
-+-------------------+------------------------------------------------------+-----------------------------------------------+
-| Step              | Configuration                                        | Purpose of config                             |
-+===================+======================================================+===============================================+
-| SafeReadLas       | Variable: ``__main__.py`` ``data_path``              | Define input folder containing LAS files      |
-+-------------------+------------------------------------------------------+-----------------------------------------------+
-| HarmoniseParams   | | Config: Well parameter lookup ``params_cfg_path``  | | Define database connection for metadata     |
-|                   | | Config: SME Config                                 | | Define which metadata to include            |
-+-------------------+------------------------------------------------------+-----------------------------------------------+
-| HarmoniseCurves   | Config: SME Config                                   | Configure Curve aliases, descriptions         |
-+-------------------+------------------------------------------------------+-----------------------------------------------+
-| MergeCurves       | Config: SME Config                                   | Configure priority of Curves                  |
-+-------------------+------------------------------------------------------+-----------------------------------------------+
-| ConvertUnits      | Config: SME Config ``metric_distance``               | (Future use for depth unit harmonisation)     |
-+-------------------+------------------------------------------------------+-----------------------------------------------+
-| DeSurvey          | Config: Well survey ``database_survey_data.json``    | Define survey database connection             |
-+-------------------+------------------------------------------------------+-----------------------------------------------+
-| WritetoDatabase   | Variable: ``__main__.py`` ``output_dir``             | | Define where output SQL database is saved   |
-|                   |                                                      | | Saved columns are hardcoded in the run step |
-+-------------------+------------------------------------------------------+-----------------------------------------------+
++-------------------+------------------------------------------------------+----------------------------------------------------------------+
+| Step              | Configuration                                        | Purpose of config                                              |
++===================+======================================================+================================================================+
+| SafeReadLas       | Variable: ``__main__.py`` ``data_path``              | Define input folder containing LAS files                       |
++-------------------+------------------------------------------------------+----------------------------------------------------------------+
+| HarmoniseParams   | | Config: Well parameter lookup ``params_cfg_path``  | | Define database connection for metadata                      |
+|                   | | Config: SME Config                                 | | Define which metadata to include                             |
++-------------------+------------------------------------------------------+----------------------------------------------------------------+
+| HarmoniseCurves   | Config: SME Config                                   | Configure Curve aliases, descriptions                          |
++-------------------+------------------------------------------------------+----------------------------------------------------------------+
+| MergeCurves       | Config: SME Config                                   | Configure priority of Curves                                   |
++-------------------+------------------------------------------------------+----------------------------------------------------------------+
+| ConvertUnits      | Config: SME Config ``metric_distance``               | Cleans and calculates coordinates, converts DEPTH if required  |
++-------------------+------------------------------------------------------+----------------------------------------------------------------+
+| DeSurvey          | Config: Well survey ``database_survey_data.json``    | Define survey database connection                              |
++-------------------+------------------------------------------------------+----------------------------------------------------------------+
+| WritetoDatabase   | Variable: ``__main__.py`` ``output_dir``             | | Define where output SQL database is saved                    |
+|                   |                                                      | | Saved columns are hardcoded in the run step                  |
++-------------------+------------------------------------------------------+----------------------------------------------------------------+
 
 Configuration System
 ^^^^^^^^^^^^^^^^^^^^

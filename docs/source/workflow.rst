@@ -11,7 +11,7 @@ Each LAS file is Processed through a series of Steps, as detailed below.
     │◄── Configuration Files (``configs/*.json``)
     │◄┈┈ Optional Input External Database Connection (Parameters & Survey Data)
     │
-    │                 geo-digital-tools.Process
+    │                 gswa-atratus.Process
     └─────► Step 0: SafeReadLas
             └─► Step 1: HarmoniseParams
                 └─► Step 2: HarmoniseCurves
@@ -23,15 +23,18 @@ Each LAS file is Processed through a series of Steps, as detailed below.
      ▼                                            ▼
    Output (Harmonised LAS file)                 Output (Harmonised Database)
 
-The primary starting point for Skippy is the ``__main__.py`` script.
-In addition to the options within :doc:`configuration` files, several user options exist inside the script:
+The primary starting point for Skippy is the ``__main__.py`` script. It has one user configured option.
+    - ``sme_config_path`` **(important!)** - Location of the SME configuration JSON file, defaulting to "./configs/skippy_expert_config.json". See :ref:`sme_config` for details on how to use this file.   
+
+Other program settings exists within the sme_config, while database connections are defined within the :doc:`configuration` files.
+Important program settings for the user to set in "program_settings" are:
 
     - ``data_path`` - Location of your extracted input LAS files.
     - ``output_dir`` - Where to save resulting harmonised LAS files and logs.
-    - ``sme_config_path`` **(important!)** - Location of the SME configuration JSON file. See :ref:`sme_config` for details.   
-    - ``params_cfg_path`` `(optional)` - `geo-digital-tools` style SQL query JSON for database used to populate metadata fields.
-    - ``desurvey_cfg_path`` `(optional)` - `geo-digital-tools` style SQL query JSON for database used for Desurvey calculation.
+    - ``params_cfg_path`` `(optional)` - `gswa-atratus` style SQL query JSON for database used to populate metadata fields.
+    - ``desurvey_cfg_path`` `(optional)` - `gswa-atratus` style SQL query JSON for database used for Desurvey calculation.
 
+Configuration beyond these standard items is done within the Python code itself.
 Once these options have been set, process LAS files through the steps by running the script.
 
    .. code-block:: bash
@@ -39,13 +42,13 @@ Once these options have been set, process LAS files through the steps by running
       python __main__.py
 
 .. tip::
-   The ``__main__.py`` script and ``configs/`` in https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v1.0.0 reflect the configuration used for the Skippy data release.
+   The ``__main__.py`` script and ``configs/`` in https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v0.3.0 reflect the configuration used for the first Skippy release.
 
 .. _process:
 
 **Process**
 
-Skippy follows a modular pipeline built on the ``geo_digital_tools.cygnet.Process`` framework.
+Skippy follows a modular pipeline built on the ``gswa_atratus.cygnet.Process`` framework.
 This design ensures maintainable, testable, and extendable code while providing standard :doc:`logging` and error handling.
 All files being harmonised have a separate Process inside the main script. 
 
@@ -66,7 +69,7 @@ All files being harmonised have a separate Process inside the main script.
 **Steps**
 
 Skippy harmonises LAS files using a Process consisting of a pipeline of sequential steps.
-All steps implement the ``geo_digital_tools.cygnet.Step`` interface.
+All steps implement the ``gswa_atratus.cygnet.Step`` interface.
 Each Step in the Process performs one component of the harmonisation, and passes it to the next step.
 If any step returns ``None``, the Process for that file stops and logs the failure.
 
@@ -89,13 +92,13 @@ The ``__main__.py`` Script
     Users without database access should modify their configuration accordingly, or disable them by setting the database cfg_paths to ``None``.
 
 The breakdown of the main script starts with importing the required packages and reading program settings from the SME config.
-``geo_digital_tools`` (to be renamed ``atratus``) is GSWA's companion package that provides generalised tools for geodata programs like Skippy.
+``gswa_atratus`` is GSWA's companion package that provides generalised tools for geodata programs like Skippy.
 
 .. code-block:: python
     :linenos:
     :lineno-start: 1
     
-    import geo_digital_tools as gdt  # Other packages are not shown
+    import gswa_atratus as gdt  # Other packages are not shown
     import gswa_skippy as skippy
 
 First, the SME config described in :ref:`sme_config` is loaded.
@@ -206,34 +209,34 @@ Processing creates output files in the specified output directory:
 
 Step Catalogue
 --------------
-+-----+------------------+-----------------------------------------------------+-------------------+
-| No. | Step Name        | Description                                         | Links             |
-+=====+==================+=====================================================+===================+
-| 0   | SafeReadLas      | Validates and reads LAS files with error handling.  | [Add links here]  |
-+-----+------------------+-----------------------------------------------------+-------------------+
-| 1   | HarmoniseParams  | |Standardises ~Well and ~Param metadata, optionally | [Add links here]  |
-|     |                  | populate missing values using external database     |                   |
-|     |                  | lookup.                                             |                   |
-|     |                  |                                                     |                   |
-|     |                  | |The value in ``DATUM`` is used to populate the     |                   |
-|     |                  | appropriate elevation reference mnemonic (EDF, EKB, |                   |
-|     |                  | or ERT) with the value of                           |                   |
-|     |                  | ``DepthReferenceAboveDatum``.                       |                   |
-+-----+------------------+-----------------------------------------------------+-------------------+
-| 2   | HarmoniseCurves  | Harmonises curve metadata and mnemonics.            | [Add links here]  |
-+-----+------------------+-----------------------------------------------------+-------------------+
-| 3   | MergeCurves      | Populates configured curves based on SME config.    | [Add links here]  |
-|     |                  |                                                     |                   |
-|     |                  |                                                     |                   |
-+-----+------------------+-----------------------------------------------------+-------------------+
-| 4   | ConvertUnits     | Adds UTM coordinates using LATI/LONG coordinates.   | [Add links here]  |
-+-----+------------------+-----------------------------------------------------+-------------------+
-| 5   | DeSurvey         | Calculates cartesian wellpath using wellpathpy.     | [Add links here]  |
-|     |                  |                                                     |                   |
-|     |                  |                                                     |                   |
-+-----+------------------+-----------------------------------------------------+-------------------+
-| 6   | WritetoDatabase  | Exports configured data to database.                | [Add links here]  |
-+-----+------------------+-----------------------------------------------------+-------------------+
++-----+------------------+-----------------------------------------------------+
+| No. | Step Name        | Description                                         |
++=====+==================+=====================================================+
+| 0   | SafeReadLas      | Validates and reads LAS files with error handling.  |
++-----+------------------+-----------------------------------------------------+
+| 1   | HarmoniseParams  | |Standardises ~Well and ~Param metadata, optionally |
+|     |                  | populate missing values using external database     |
+|     |                  | lookup.                                             |
+|     |                  |                                                     |
+|     |                  | |The value in ``DATUM`` is used to populate the     |
+|     |                  | appropriate elevation reference mnemonic (EDF, EKB, |
+|     |                  | or ERT) with the value of                           |
+|     |                  | ``DepthReferenceAboveDatum``.                       |
++-----+------------------+-----------------------------------------------------+
+| 2   | HarmoniseCurves  | Harmonises curve metadata and mnemonics.            |
++-----+------------------+-----------------------------------------------------+
+| 3   | MergeCurves      | Populates configured curves based on SME config.    |
+|     |                  |                                                     |
+|     |                  |                                                     |
++-----+------------------+-----------------------------------------------------+
+| 4   | ConvertUnits     | Adds UTM coordinates using LATI/LONG coordinates.   |
++-----+------------------+-----------------------------------------------------+
+| 5   | DeSurvey         | Calculates cartesian wellpath using wellpathpy.     |
+|     |                  |                                                     |
+|     |                  |                                                     |
++-----+------------------+-----------------------------------------------------+
+| 6   | WritetoDatabase  | Exports configured data to database.                |
++-----+------------------+-----------------------------------------------------+
 
 .. _Extending:
 
@@ -243,13 +246,13 @@ Skippy is currently used to clean large volumes of LAS *metadata*, for integrati
 No *data* validation steps are included, but these could be added to the pipeline.
 For example, checking for anomalous values and missing values.
 To do this, define a new ``Step`` subclass and include it at the end of the ``Process`` in ``__main__.py``.
-The parent Step class is defined in GSWA's geo-digital-tools package.
+The parent Step class is defined in GSWA's gswa-atratus package.
 A custom Step can be created by subclassing this, defining its functions, and executing them in the run() method. 
 An example is shown below.
 
 .. code-block:: python
 
-    from geo_digital_tools import Step
+    from gswa_atratus import Step
     import lasio
 
     def substep_1(las):
@@ -268,12 +271,12 @@ An example is shown below.
         def canhandle(self, input_: lasio.LASFile, global_cfg: dict[str, Any]) -> bool:
             """Specify conditions under which Step is expected to run - e.g. data or config prerequisites."""
             check = {"Data is LAS file": isinstance(input_, lasio.LASFile)}
-            if all(check):
+            if all(check.values()):
                 self.input_ = input_
                 self.global_cfg = global_cfg
                 return True
             else:
-                self.logger.warning(
+                self.logger.critical(
                     "%s did not pass input checks [%s] for file %s",
                     type(self).__name__,
                     check,
@@ -288,7 +291,7 @@ An example is shown below.
                 las = substep_2(las)
                 return las
             except Exception as exc:
-                self.logger.info(
+                self.logger.warning(
                     "KnownException:",
                     exc_info=True,
                     extra={
@@ -298,3 +301,14 @@ An example is shown below.
                     },
                 )
                 return None
+
+.. _unitconversion:
+
+**Unit Conversion**
+
+One important aspect of standardising LAS file with Skippy is handling items with units that are not the same as the SME configured preferred unit.
+Skippy will convert DEPTH index from feet to metres, and the associated interval START, STOP, and STEP items.
+Beyond this, Skippy currently has minimal unit conversion in place.
+However, it will attempt to standardise interchangable units where possible (i.e. renaming physically interchangable units to a common name, such as "ft" to "f", "PERC" to "%").
+It also detects when unit conversion is required, and has code in place ready to extend Skippy for each required unit conversion.
+Please help by suggesting, or even adding new unit conversions (ideally using `pint. <https://pint.readthedocs.io/en/stable/>`_), see :doc:`contributing`.
