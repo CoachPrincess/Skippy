@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import warnings
 from typing import Any
 
 import lasio
@@ -34,48 +35,46 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
     Note:
         Uses wellpathpy minimum curvature algorithm and pads arrays with NaN values
         if survey data doesn't cover the full depth range. Datum elevation is
-        extracted from the LAS DATUM parameter, defaulting to 0.0 if not found.
+        extracted from the LAS DATUM parameter. A pre-run check ensures this exists.
     """
-    # Extract depth array from LAS file and get well identifier
-    las_depths = las.curves["DEPTH"].data
-    num_depths = len(las_depths)
-    uwi_from_las = las.well.UWI.value
     # Filter survey data for this specific well and sort by measured depth
+    uwi_from_las = las.well.UWI.value
     survey_df = survey_df[survey_df["BoreholeId"] == uwi_from_las].sort_values("MD")
+
+    # Extract depth array from LAS file and get well identifier
+    las_depths = las.index
+    num_depths = len(las_depths)
 
     # Create deviation object and calculate well path using minimum curvature method
     wp_dev = wp.deviation(
         survey_df["MD"], survey_df["Inclination"], survey_df["Azimuth"]
     )
-    out = wp_dev.minimum_curvature()
-
-    # Transform coordinates to well head reference system
-    # FIXME think more about what CRS we should use - options include:
-    # gdat = las.params.GDAT
-    # datum = las.params.DATUM
-    # TODO reproject geographic to projected CRS in earlier step and use XCOORD/YCOORD
+    pos = wp_dev.minimum_curvature()
 
     # Apply wellhead surface coordinates to transform path to real-world position
-    out = out.to_wellhead(
-        surface_northing=float(las.well.XCOORD.value),
-        surface_easting=float(las.well.YCOORD.value),
+    pos = pos.to_wellhead(
+        surface_northing=float(las.well.YCOORD.value),
+        surface_easting=float(las.well.XCOORD.value),
     )
-    # Extract datum elevation for TVDSS (True Vertical Depth Sub-Sea) calculations
-    # TODO: Populate this value and double check result
-    datum_elevation = las.params.get(las.params.get("DATUM").value).value
-    datum_elevation = float(datum_elevation or 0)  # TODO confirm if 0 is appropriate
-    out = out.to_tvdss(datum_elevation=datum_elevation)
-    # Create descriptive text for curve descriptions based on datum availability
-    if datum_elevation == 0:
-        add_descr = " No Datum was found, so reference point is 0.0."
-    else:
-        add_descr = ""
-    # Resample calculated path to match LAS file depth points
-    # Note that intellisense will point to the wrong "resample" method here. Check minimum_curvature.resample.
-    resampled = out.resample(las_depths)
+
+    # Extract datum elevation and do TVDSS (True Vertical Depth Sub-Sea) calculation
+    datum_elevation = float(las.params.get(las.params.get("DATUM").value).value)
+    pos = pos.to_tvdss(datum_elevation=datum_elevation)
+
+    ## Resample calculated path to match LAS file depth points
+    # wellpathpy's resample can flag a divide by zero warning, which is handled
+    # within wellpathpy, but causes log spam. We ignore it here.
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            category=RuntimeWarning,
+            message="divide by zero encountered in divide",
+        )
+        resampled = pos.resample(las_depths)
+
     # Extract spatial coordinates from resampled path
-    x = resampled.northing
-    y = resampled.easting
+    x = resampled.easting
+    y = resampled.northing
     z = resampled.depth
 
     # Handle array length mismatches by padding with NaN values
@@ -92,19 +91,19 @@ def calculate_path(las: lasio.LASFile, survey_df: pd.DataFrame) -> lasio.LASFile
         "X_LOC",
         data=x,
         unit="m",
-        descr=f"Cartesian depth point in X, calculated by Skippy{add_descr}",
+        descr=f"Cartesian depth point in X, calculated by Skippy",
     )
     las.append_curve(
         "Y_LOC",
         data=y,
         unit="m",
-        descr=f"Cartesian depth point in Y, calculated by Skippy{add_descr}",
+        descr=f"Cartesian depth point in Y, calculated by Skippy",
     )
     las.append_curve(
         "Z_LOC",
         data=z,
         unit="m",
-        descr=f"Cartesian depth point in Z, calculated by Skippy{add_descr}",
+        descr=f"Cartesian depth point in Z, calculated by Skippy",
     )
 
     return las
@@ -148,14 +147,15 @@ class DeSurvey(Step):
         # Extract UWI from LAS file and filter survey data for this well
         # TODO confirm behaviour if file UWI empty
         survey_df = global_cfg["survey_df"]
-        well_survey_df = survey_df[survey_df["BoreholeId"] == input_.well.UWI.value]
+        well_survey_df = survey_df[
+            survey_df["BoreholeId"] == input_.well.get("UWI").value
+        ]
 
         check = {
-            "Input is valid": isinstance(input_, lasio.LASFile),
             "Survey data loaded": isinstance(global_cfg.get("survey_df"), pd.DataFrame),
-            "LASFile has UWI": input_.well.UWI.value != "",
+            "LASFile has UWI": input_.well.get("UWI").value != "",
             "Survey database contains matching borehole UWI": len(well_survey_df) > 0,
-            "LASFile has DATUM": input_.well.get("DATUM").value != "",
+            "LASFile has DATUM": input_.params.get("DATUM").value != "",
         }
 
         if all(check.values()):
@@ -164,10 +164,9 @@ class DeSurvey(Step):
             return True
         else:
             self.logger.critical(
-                "KnownException: %s did not pass input checks [%s] for file %s",
+                "KnownException: %s did not pass input checks [%s]",
                 type(self).__name__,
                 check,
-                global_cfg["input_"].name,
             )
             return False
 

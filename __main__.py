@@ -40,6 +40,10 @@ if __name__ == "__main__":
     params_cfg_path = program_settings.get("params_cfg_path")  # For param harmonsing
     desurvey_cfg_path = program_settings.get("desurvey_cfg_path")  # For desurvey
 
+    if not data_path.exists():
+        raise FileNotFoundError(
+            "Please configure data_path to your files in an accessible location."
+        )
     output_dir.mkdir(exist_ok=True, parents=True)
 
     # Configure standard logging

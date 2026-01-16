@@ -186,6 +186,10 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASF
     configured preferred aliases. The original mnemonic is preserved in a temporary
     attribute for later use in curve descriptions.
 
+    Lasio has special handling of curves with duplicate names. It will append
+    ``:1``, ``:2``, etc, to the mnemonic, and store the original mnemonic in
+    ``Lasio.CurveItem.original_mnemonic``.
+
     Args:
         las: LAS file object with curves to be renamed.
         config: Curve alias configuration dictionary mapping preferred mnemonics to
@@ -292,7 +296,8 @@ def del_low_rank_curves(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LAS
         curve_group = [c.mnemonic for c in las.curves[:] if c.mnemonic in alias_group]
 
         # Find the highest-ranked alias present in the file
-        # The first match in the alias_group list is the preferred (top-ranked) curve
+        # TODO The first match in the alias_group list is assumed as the preferred curve
+        # This is not necessarily true. More information could be pulled from the description.
         top_alias = ""
         for alias in alias_group:
             if alias in curve_group:
