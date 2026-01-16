@@ -609,6 +609,8 @@ class HarmoniseParams(Step):
         """
         check = {
             "Input is valid": isinstance(input_, lasio.LASFile),
+            "LAS file has an alias of a DEPTH curve": input_.curves[0].mnemonic
+            in global_cfg["expert_config"]["Sections"]["Curve_alias"]["DEPTH"],
             "Parameter config exists": "Sections" in global_cfg["expert_config"]
             and isinstance(global_cfg["expert_config"]["Sections"], dict),
         }
