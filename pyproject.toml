@@ -18,7 +18,7 @@ license-files = ["COPYING"]
 requires-python = ">=3.11"
 dependencies = [
   'fuzzywuzzy~=0.18',
-  'gswa-atratus',
+  'gswa-atratus==1.0.1',
   'lasio~=0.31',
   'numpy~=2.0',
   'pandas~=2.2',
