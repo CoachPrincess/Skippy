@@ -2,7 +2,7 @@ Installation
 ============
 
 This installation guide covers different user types and organisational contexts.
-Basic usage of Skippy can be performed entirely with the gswa-skippy project installed from pip and the SME config available on GitHub.
+Basic usage of Skippy can be performed using the gswa-skippy project installed from pip and `the skippy expert config available on GitHub. <https://github.com/Geological-Survey-of-Western-Australia/skippy/blob/main/configs/skippy_expert_config.json>`_ .
 More advanced usage of Skippy requires cloning the repository and adjusting the Steps in the code.
 
 Basic

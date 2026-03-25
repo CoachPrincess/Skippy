@@ -1,6 +1,6 @@
 Logging
 -------
-Skippy's logging system follows the standard gswa-atratus logging system.
+Skippy's logging system follows the principle of the `gswa-atratus logging system <https://gswa-atratus.readthedocs.io/en/latest/logging_exceptions/>`_.
 This logging system is intended to generate reports that help identify and prioritise code and data issues.
 These logs and exceptions are split into those relevant to the SME, and those addressable by the developer/maintainers.
 For example in Skippy, if files are failing due to an unknown mnemonic, the SME can focus on defining it within the SME config.

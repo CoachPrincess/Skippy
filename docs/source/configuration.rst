@@ -21,7 +21,7 @@ Skippy uses two types of configuration files:
    * Other application controls, such as metric or imperial units (Not yet implemented)
 
 .. tip::
-  The file provided at https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v1.0.0/configs/sme_config.json can be adjusted to suit other data harmonisation needs.
+  The `provided config file <https://github.com/Geological-Survey-of-Western-Australia/skippy/blob/main/configs/skippy_expert_config.json>`_ can be adjusted to suit other data harmonisation needs.
 
 **Database Configurations (Optional):**
 
@@ -71,8 +71,13 @@ Repeating the preferred alias in the list of mnemonic aliases ensures correct be
 .. code-block:: json 
 
   {
-      "metric_distance": true,
-      "Sections": {
+        "program_settings": {
+            "data_path": "./skippy/input_data/",
+            "output_dir": "./skippy/outputs/",
+            "params_cfg_path": "./skippy/configs/database_well_metadata.json",
+            "desurvey_cfg_path": "./skippy/configs/database_survey_data.json"
+        },
+          "Sections": {
           "Version": ["VERS", "WRAP", "DLM"],
           "Well": ["STRT", "STOP", "STEP", "NULL", "COMP", "WELL", "FLD", "LOC"],
           "Parameter": ["EDF", "EKB", "ERT", "EGL", "DATUM", "WDEP", "PD"],
@@ -117,7 +122,8 @@ When multiple indexed curves exist for the same measurement type (e.g., GR, GR:1
 2. **Gap Filling**: Missing values (nulls) in the base curve are filled from subsequent indexed curves using pandas ``combine_first()``
 3. **Result**: A single consolidated curve per alias with maximum data coverage
 
-This merging approach prioritises data completeness over quality and internal consistency.
+.. warning::
+  This merging approach prioritises data completeness over quality and internal consistency.
 
 .. _config_db:
 
@@ -133,7 +139,6 @@ Well metadata are queried using the ``database_well_metadata.json`` config, and 
 Well survey data are queried using the ``database_survey_data.json`` config, and used for desurvey calculation in :ref:`desurvey`, an optional final step.
 
 Database configs use the gswa_atratus database configuration, which uses SQLAlchemy.
-Documentation for gswa-atratus are available at https://github.com/Geological-Survey-of-Western-Australia.
 The actual SQL database connection is handled by SQLAlchemy, which requires a valid connection url.
 The typical form is ``dialect+driver://username:password@host:port/database``
 See https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls for details.
@@ -143,7 +148,7 @@ See https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls for detail
 Point the ``sqlalchemy.url`` in the database config files to a local SQL Server or SQLite instance.
 Then, adjust the SQL query by following the `gswa-atratus documentation`_.
 
-.. _gswa-atratus documentation: https://https://github.com/Geological-Survey-of-Western-Australia/gswa-atratus
+.. _gswa-atratus documentation: https://gswa-atratus.readthedocs.io/en/latest/database_configuration/
 
 **Option 2: Pre-loaded DataFrames**
 
@@ -170,15 +175,6 @@ Load your own pandas DataFrames with the required schema:
 
 - **Parameters**: ``WELL``, ``UWI``, ``COMP``, ``FLD``, ``LOC``, ``PROV``, ``STAT``, ``DATE``, ``UBI``, ``BOREHOLE``, ``LATI``, ``LONG``, ``EGL``, ``WDEP``, ``PD``, ``GDAT``, ``TD``, ``DepthReferenceAboveDatum``
 - **Survey**: ``BoreholeId``, ``MD``, ``Inclination``, ``Azimuth`` (optional: ``TVD``, ``Latitude``, ``Longitude``)
-
-**Without Database Data:**
-
-.. danger::
-  Presently (prior release):
-
-  - Step 1 (HarmoniseParams) requires ``database_df`` - passing ``None`` will fail.
-  - Step 5 (DeSurvey) requires ``survey_df`` - without it, Step 6 will also fail.
-  - We aim to resolve these before releasing v1.
 
 .. _config-id-lookup:
 
@@ -230,22 +226,3 @@ Steps are controlled by the following configuration options.
 | WritetoDatabase   | Variable: ``__main__.py`` ``output_dir``             | | Define where output SQL database is saved                    |
 |                   |                                                      | | Saved columns are hardcoded in the run step                  |
 +-------------------+------------------------------------------------------+----------------------------------------------------------------+
-
-Configuration System
-^^^^^^^^^^^^^^^^^^^^
-
-Skippy uses a hierarchical configuration with three layers:
-
-
-2. **Database Connections** (``configs/database_*.json``)
-
-   * ``database_well_metadata.json`` - Parameter harmonisation (Step 1)
-   * ``database_survey_data.json`` - Deviation survey data (Step 5)
-
-3. **Runtime Parameters** - Passed to ``Process`` initialization
-
-   * ``database_df``, ``survey_df`` - Loaded database data
-   * ``logger``, ``output_dir`` - Execution context
-
-
-

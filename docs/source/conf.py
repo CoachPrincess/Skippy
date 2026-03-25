@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.abspath("."))
 
 # Project information
 project = "Skippy"
-copyright = "2025, Geoscience Data Integrations Team - GSWA"
+copyright = "2026, Geoscience Data Integrations Team - GSWA"
 author = "Geoscience Data Integrations Team - GSWA"
 
 try:

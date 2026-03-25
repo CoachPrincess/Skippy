@@ -23,8 +23,10 @@ Each LAS file is Processed through a series of Steps, as detailed below.
      ▼                                            ▼
    Output (Harmonised LAS file)                 Output (Harmonised Database)
 
-The primary starting point for Skippy is the ``__main__.py`` script. It has one user configured option.
-    - ``sme_config_path`` **(important!)** - Location of the SME configuration JSON file, defaulting to "./configs/skippy_expert_config.json". See :ref:`sme_config` for details on how to use this file.   
+
+The primary starting point for Skippy is the ``__main__.py`` script. It has one configurable option, defining the filepath to the full configuration file.
+
+    - ``sme_config_path`` - Location of the SME configuration JSON file, defaulting to ``./configs/skippy_expert_config.json``. See :ref:`sme_config` for details on how to use this file.   
 
 Other program settings exists within the sme_config, while database connections are defined within the :doc:`configuration` files.
 Important program settings for the user to set in "program_settings" are:
@@ -35,20 +37,22 @@ Important program settings for the user to set in "program_settings" are:
     - ``desurvey_cfg_path`` `(optional)` - `gswa-atratus` style SQL query JSON for database used for Desurvey calculation.
 
 Configuration beyond these standard items is done within the Python code itself.
-Once these options have been set, process LAS files through the steps by running the script.
+Changing these options requires cloning the Skippy codebase and modifying the Python code directly.
+
+Once all options have been set, process LAS files through the steps by running the script.
 
    .. code-block:: bash
 
       python __main__.py
 
 .. tip::
-   The ``__main__.py`` script and ``configs/`` in https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v0.3.0 reflect the configuration used for the first Skippy release.
+   The ``__main__.py`` script and ``configs/`` in https://github.com/Geological-Survey-of-Western-Australia/Skippy/tree/v0.4.0 reflect the configuration used for the first Skippy release.
 
 .. _process:
 
 **Process**
 
-Skippy follows a modular pipeline built on the ``gswa_atratus.cygnet.Process`` framework.
+Skippy follows a modular pipeline built on the ``gswa_atratus.cygnet.Process`` framework, described in `the gswa-atratus documentation <https://gswa-atratus.readthedocs.io/en/latest/core_workflow/>`_ .
 This design ensures maintainable, testable, and extendable code while providing standard :doc:`logging` and error handling.
 All files being harmonised have a separate Process inside the main script. 
 
@@ -62,7 +66,7 @@ All files being harmonised have a separate Process inside the main script.
         3. Disk write speed for output directory.
         4. Disk read speed for input directory.
 
-.. warning:: Parallel processing is in an experimental state. It has not been thoroughly tested.
+.. tip:: The released version of Skippy supports parallel processing using Python concurrent futures, but does not include the small amount of wrapper code demonstrating its use. It has not been thoroughly tested, but significantly speeds up harmonising large datasets.
 
 .. _steps:
 
@@ -111,11 +115,11 @@ First, the SME config described in :ref:`sme_config` is loaded.
     sme_config = json.loads(sme_config_path.read_text(encoding="utf-8"))
 
     # Configure data paths specified in the program settings within the SME config
-    program_settings =sme_config["program_settings"]
+    program_settings = sme_config["program_settings"]
     
     data_path = program_settings["data_path"]
     output_dir = program_settings["output_dir"]
-    params_cfg_path = program_settings["params_cfg_path"]  # For param harmonsing
+    params_cfg_path = program_settings["params_cfg_path"]  # For param harmonising
     desurvey_cfg_path = program_settings["desurvey_cfg_path"]  # For desurvey
 
     # And load the data
@@ -127,7 +131,7 @@ Then, if configured, the external database is queried for metadata updates to ap
 
 .. code-block:: python
     :linenos:
-    :lineno-start: 17
+    :lineno-start: 16
 
     params_df = load_wapims_data(params_cfg_path)  # Example if metadata database is configured.
     desurvey_df = None  # Example if no well survey database connection is available.
@@ -138,7 +142,7 @@ Next, the workflow initiates the Geo Digital Tools logging system. See :doc:`log
 
 .. code-block:: python
     :linenos:
-    :lineno-start: 15
+    :lineno-start: 18
 
     logger = gdt.use_gdt_logging(
         name="gswa_skippy",
@@ -149,11 +153,11 @@ Next, the workflow initiates the Geo Digital Tools logging system. See :doc:`log
 
 .. _workflow_code:  
 
-Finally, inside a loop, it creates and executes a :ref:`process <Process>` for each file ...
+Finally, iterating over each file in the input data folder, it creates a :ref:`Process <Process>` for each file ...
 
 .. code-block:: python
     :linenos:
-    :lineno-start: 21
+    :lineno-start: 24
 
     for las_file in tqdm(las_files, desc="Processing"):
         try:
@@ -171,7 +175,7 @@ adds the :ref:`steps <Steps>` ...
 
 .. code-block:: python
     :linenos:
-    :lineno-start: 32
+    :lineno-start: 35
 
             # Add steps
             for step in [
@@ -190,7 +194,7 @@ and runs the Process.
 
 .. code-block:: python
     :linenos:
-    :lineno-start: 44
+    :lineno-start: 47
 
             # Process file
             result = process.start()
@@ -309,6 +313,8 @@ An example is shown below.
 One important aspect of standardising LAS file with Skippy is handling items with units that are not the same as the SME configured preferred unit.
 Skippy will convert DEPTH index from feet to metres, and the associated interval START, STOP, and STEP items.
 Beyond this, Skippy currently has minimal unit conversion in place.
-However, it will attempt to standardise interchangable units where possible (i.e. renaming physically interchangable units to a common name, such as "ft" to "f", "PERC" to "%").
-It also detects when unit conversion is required, and has code in place ready to extend Skippy for each required unit conversion.
+
+Currently, it will attempt to standardise interchangable units where possible (i.e. renaming physically interchangable units to a common name, such as "ft" to "f", "PERC" to "%").
+Skippy will detect and log when unit conversion is required, and has code in place ready to extend Skippy for each required unit conversion.
+
 Please help by suggesting, or even adding new unit conversions (ideally using `pint. <https://pint.readthedocs.io/en/stable/>`_), see :doc:`contributing`.

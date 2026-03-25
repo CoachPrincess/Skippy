@@ -1,6 +1,11 @@
 Changelog
 =========
 
+v0.4.0:
+    - Automate packaging and release
+    - Update documentation
+    - Properly release across GitHub, PyPi, and ReadtheDocs
+
 v0.3.0: 
     - Add DEPTH conversion between ft and m
     - Search filename if WELL is missing
