@@ -52,4 +52,4 @@ The ``extra`` dictionary provides structured context that can be filtered and an
     The logging implementation in Skippy is also under review, specifically where logging and exceptions are handled.
 
 You may start to see SmeIssue, DevIssue, or even MnemonicIssue throughout the codebase and logs. 
-These are intitial attemps to capture Python Exceptions, redirect and translate them to actionable items with a geoscience explanation.
+These are initial attempts to capture Python Exceptions, redirect and translate them to actionable items with a geoscience explanation.

@@ -51,7 +51,7 @@ Using an IDE such as VS Code can help here.
 
 - **Param_alias**: Define which "aliased" mnemonics can be used to populate the canonical mnemonics specified in Sections["Parameter"].
 - **Units**: Define the preferred units for each configured mnemonic.
-- **Descriptions**:  Define the preferred descrition for each configured mnemonic. Note the original mnemonic, unit and description will be stored in the final output description.
+- **Descriptions**:  Define the preferred description for each configured mnemonic. Note the original mnemonic, unit and description will be stored in the final output description.
 
 .. note:: 
   - The config specifies a standard set of mnemonics to include in the ~V, ~W, ~P sections of the LAS files. Those that cannot be populated are dropped.

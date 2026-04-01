@@ -314,7 +314,7 @@ One important aspect of standardising LAS file with Skippy is handling items wit
 Skippy will convert DEPTH index from feet to metres, and the associated interval START, STOP, and STEP items.
 Beyond this, Skippy currently has minimal unit conversion in place.
 
-Currently, it will attempt to standardise interchangable units where possible (i.e. renaming physically interchangable units to a common name, such as "ft" to "f", "PERC" to "%").
+Currently, it will attempt to standardise interchangeable units where possible (i.e. renaming physically interchangeable units to a common name, such as "ft" to "f", "PERC" to "%").
 Skippy will detect and log when unit conversion is required, and has code in place ready to extend Skippy for each required unit conversion.
 
 Please help by suggesting, or even adding new unit conversions (ideally using `pint. <https://pint.readthedocs.io/en/stable/>`_), see :doc:`contributing`.
