@@ -8,13 +8,23 @@ import logging
 from pathlib import Path
 from typing import Any
 
-import geo_digital_tools as gdt
+import gswa_atratus as atratus
 import lasio
 import pandas as pd
 
-# To successfully build the API reference, removed the circular import: `import gswa_skippy as skippy`
-
 logger = logging.getLogger(__name__)
+
+
+class SmeIssue(atratus.KnownException):
+    pass
+
+
+class DevIssue(atratus.KnownException):
+    pass
+
+
+class MnemonicIssue(SmeIssue):
+    pass
 
 
 def get_skippy_version() -> str:
@@ -50,12 +60,12 @@ def load_database_dataframe(db_cfg_path: str | None) -> pd.DataFrame | None:
         )
 
     try:
-        # Establish connection to external database using GDT framework
-        db_engine, db_metadata = gdt.connect(db_cfg_path)
+        # Establish connection to external database using atratus framework
+        db_engine, db_metadata = atratus.connect(db_cfg_path)
 
         # Load and execute parameter harmonisation query
-        statement = gdt.load_statement(db_cfg_path, db_engine, db_metadata)
-        db_df = gdt.select(db_engine, statement, mnemonics=mnemonics)
+        statement = atratus.load_statement(db_cfg_path, db_engine, db_metadata)
+        db_df = atratus.select(db_engine, statement, mnemonics=mnemonics)
 
     except:
         # Log connection failures and return None values to indicate failure
@@ -90,15 +100,18 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict[str, Any]) -> None:
     """
     try:
         save_location = Path(cfg["output_dir"]) / subdir
-        save_location.mkdir(parents=True, exist_ok=True)
         new_name = (
             (save_location / cfg["input_"].name).absolute().as_uri().replace("%20", "_")
         )
+        Path(new_name[8:]).parent.mkdir(parents=True, exist_ok=True)
         if "This LAS file was harmonised by the Geological Survey" not in output.other:
+            # Only add disclaimer once
             if output.other:
-                output.other += "\n\n"  # Only add line breaks if ~Output already exists
+                # Only add line breaks if ~Output already has content
+                output.other += "\n\n"
             output.other += (
                 "# This LAS file was harmonised by the Geological Survey of Western Australia's Skippy tool.\n"
+                "# Available online at https://github.com/Geological-Survey-of-Western-Australia/skippy/\n"
                 f"# Skippy version: {get_skippy_version()}\n"
                 f"# Processed at UTC: {datetime.datetime.now(datetime.timezone.utc)}"
             )
@@ -112,3 +125,74 @@ def save_las(output: lasio.LASFile, subdir: str, cfg: dict[str, Any]) -> None:
         logger.debug(f'Saved "{new_name}"')
     except Exception:
         logger.warning(f'Failed to write "{new_name}".', exc_info=True)
+
+
+def convert_unit(
+    item: lasio.HeaderItem | lasio.CurveItem,
+    new_unit: str,
+) -> tuple[lasio.HeaderItem | lasio.CurveItem, str]:
+    """Update item.value by converting values from item.unit to new_unit.
+
+    Note: Currently unimplemented and simply returns the old unit.
+    """
+    if item.mnemonic in ["DEPTH", "STRT", "STOP", "STEP"]:
+        return item, item.unit
+
+    logger.warning(
+        f"KnownException: Not attempting to convert [{item.unit}] to standard unit [{new_unit}] for [{item.mnemonic}]."
+        " Non standard units will appear in output. Implement unit conversion.",
+    )  # TODO implement unit conversion - probably using pint
+    unit = item.unit
+    return item, unit
+
+
+# fmt: off
+unit_aliases = {
+    "m": ["m", "met", "meter", "meters", "metre", "metres"],
+    "ft": ["ft", "f", "feet"],
+    "gapi": ["gapi", "api"],
+    "in": ["in", "inches", "ins", "inch"],
+    "cm": ["cm", "centimeter", "centimetre", "cent", "centimeters", "centimetres"],
+    "mm": ["mm", "millimeter", "millimetre", "milli", "millimeters", "millimetres"],
+    "g/c3": ["g/c3", "gram/cm3", "g/cc", "g/cm", "g/cm3", "gm/c"],
+    "us/ft": ["us/ft", "us/f", "microsecond/foot", "microsecond/ft", "microsec/ft", "uspf"],
+    "v/v": ["v/v", "vol/vol", "dec", "decp", "m3/m3", "frac", "unkn", "m3/m"],
+    "%": ["%", "percent", "perc", "pu"],
+    "cps": ["cps", "napi", "ls"],
+    "B/E": ["b/e", "be", "b/el", "bme", "unkn", "unitless"],
+    "ohmm": ["ohmm", "ohm-", "ohm", "ohm.m", "ohms", "ohm/m", "ohms/m"],
+    "mV": ["mv", "m/mn"],
+    "ppm": ["ppm", "parts/million"],
+    "deg": ["deg", "degrees", "degree", "°"],
+}
+# fmt: on
+
+
+def check_unit_needs_conversion(
+    item: lasio.HeaderItem | lasio.CurveItem,
+    new_unit: str,
+) -> bool:
+    """Check if the source unit matches configured target unit.
+
+    If there is a mismatch, you will likely call convert_unit after this.
+    """
+    old_unit = item.unit.lower()
+
+    if item.unit == "":
+        # If we didn't have a unit originally, assume the best.
+        return False
+    if old_unit in unit_aliases.get(new_unit, []):
+        # Old unit is a known alias of the target alias.
+        return False
+    elif item.mnemonic in ["LATI", "LONG"]:
+        # These units are safe to overwrite.
+        return False
+    elif old_unit.strip().replace(".", "") == new_unit.lower():
+        # If the cleaned unit matches, we're okay.
+        return False
+    elif item.mnemonic in ["STRT", "STOP", "STEP", "DEPTH"]:
+        # Handled by convert_units.convert_depth_unit
+        return True
+    else:
+        # Unit mismatch, conversion is required.
+        return True

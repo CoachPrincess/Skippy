@@ -1,0 +1,1 @@
+Some sample files from https://lasio.readthedocs.io/en/stable/lasio.html#test-data, see https://github.com/kinverarity1/lasio/blob/main/LICENSE.

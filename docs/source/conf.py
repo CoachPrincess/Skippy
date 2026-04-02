@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.abspath("."))
 
 # Project information
 project = "Skippy"
-copyright = "2025, Geoscience Data Integrations Team - GSWA"
+copyright = "2026, Geoscience Data Integrations Team - GSWA"
 author = "Geoscience Data Integrations Team - GSWA"
 
 try:
@@ -77,8 +77,8 @@ autodoc_default_options = {
     "exclude-members": "__weakref__",
 }
 
-# Mock imports for autodoc because geo_digital_tools has an f-string syntax error
-autodoc_mock_imports = ["geo_digital_tools"]
+# Mock imports for autodoc because gswa_atratus has an f-string syntax error
+autodoc_mock_imports = ["gswa_atratus"]
 
 # Todo extension settings
 todo_include_todos = True

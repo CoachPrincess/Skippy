@@ -3,19 +3,20 @@
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any
 
+import gswa_atratus
 import lasio
+import pandas as pd
 import utm
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
-from gswa_skippy.steps.common import save_las
+from gswa_skippy.steps.common import DevIssue, save_las
 
 logger = logging.getLogger(__name__)
 
 
-def check_latlon(las: lasio.LASFile) -> lasio.LASFile:
+def clean_latlon(las: lasio.LASFile) -> lasio.LASFile:
     """Normalise latitude/longitude precision to six decimal places.
 
     Args:
@@ -24,8 +25,10 @@ def check_latlon(las: lasio.LASFile) -> lasio.LASFile:
     Returns:
         lasio.LASFile: Input LAS with formatted latitude/longitude values.
     """
-    las.well.LATI = f"{float(las.well.LATI.value):.6f}"
-    las.well.LONG = f"{float(las.well.LONG.value):.6f}"
+    las.well.LATI.value = f"{float(las.well.LATI.value):.6f}"
+    las.well.LATI.unit = "deg"
+    las.well.LONG.value = f"{float(las.well.LONG.value):.6f}"
+    las.well.LONG.unit = "deg"
     return las
 
 
@@ -36,21 +39,88 @@ def calc_utm(las: lasio.LASFile) -> lasio.LASFile:
         las (lasio.LASFile): LAS file with populated LATI/LONG values.
 
     Returns:
-        lasio.LASFile: Input LAS with ``XCOORD`` and ``YCOORD`` populated.
+        lasio.LASFile: Input LAS with ``XCOORD``, ``YCOORD`` and ``ZONE`` populated.
     """
     # ``utm.from_latlon`` returns projected Easting/Northing plus zone info.
     coord_utm = utm.from_latlon(float(las.well.LATI.value), float(las.well.LONG.value))
     coord_utm = (
         (f"{coord_utm[0]:.2f}"),
         (f"{coord_utm[1]:.2f}"),
-        (f"{coord_utm[2]} {coord_utm[3]}"),
+        (f"{coord_utm[2]}{coord_utm[3]}"),
     )
-    las.well.XCOORD = coord_utm[0]
+    las.well.XCOORD.value = coord_utm[0]
+    las.well.XCOORD.unit = "m"
     las.well.XCOORD.descr += " # Calculated by Skippy"
-    las.well.YCOORD = coord_utm[1]
+    las.well.YCOORD.value = coord_utm[1]
+    las.well.YCOORD.unit = "m"
     las.well.YCOORD.descr += " # Calculated by Skippy"
-    las.other += f"\n# Skippy Calculated UTM Zone {coord_utm[2]}"
+    las.well["ZONE"] = lasio.HeaderItem(
+        mnemonic="ZONE",
+        value=coord_utm[2],
+        descr="Surface UTM Zone # Calculated by Skippy",
+    )
     return las
+
+
+def _check_depth_unit(
+    las: lasio.LASFile,
+    config: dict,
+    df: pd.DataFrame | None = None,
+    check_curves: list[str] = ["DEPTH", "TDD", "TDL"],
+    check_params: list[str] = ["STRT", "STOP", "STEP"],
+):
+    """Return dict containing the unit of config DEPTH + various LAS items + database check.
+
+    Args:
+        las: LAS file with populated LATI/LONG values.
+        config: Expert Config
+        df: Database export (if available)
+        check_curves: List of curve mnemonics whose units to gather for checking.
+        check_params: List of param mnemonics whose units to gather for checking.
+    """
+    # Get configured target unit
+    config_unit = {"config": config["Units"]["DEPTH"]}
+
+    # Check unit of each available LAS item
+    c_units = {m: las.curves[m].unit.lower() for m in check_curves if m in las.curves}
+    p_units = {m: las.params[m].unit.lower() for m in check_params if m in las.params}
+
+    # Check WAPIMS depth value (values always m) against LAS depth value (unvalidated unit)
+    db_units = {"database": "m"}  # TODO compare values and return "m" if match "m"
+
+    # Merge dictionaries using Union | operator
+    units = config_unit | c_units | p_units | db_units
+    return units
+
+
+def convert_depth_unit(las: lasio.LASFile, config: dict, db_df: pd.DataFrame):
+    """Convert DEPTH between metric and imperial.
+
+    Conversion of DEPTH is configured by the value in sme_config.Units.DEPTH
+    """
+    units = _check_depth_unit(las, config, db_df)
+    if all(unit == units["config"] for unit in units.values()):
+        # All units match target. NOTE: I'm not sure if this is always expected / desired.
+        # e.g. Does TDD need to be converted to m, if DEPTH is converted?
+        return las
+    else:  # Units do not match, convert if possible
+        if units["config"] == "m":
+            depth_index = las.depth_m  # Use lasio conversion to m
+        elif units["config"] == "ft":
+            depth_index = las.depth_ft  # use lasio conversion to ft
+        else:  # This will happen for TIME index, etc.
+            raise DevIssue(
+                "LAS Units mismatch config, and conversion is not yet supported."
+            ) from NotImplementedError
+
+        las.curves.DEPTH.data = depth_index
+        las.curves.DEPTH.unit = units["config"]
+
+        # These are handled in LASFile.write(), but we do them now in case later steps need them.
+        las.update_start_stop_step()  # Recalculate from new index
+        las.update_units_from_index_curve()  # Update units for strt stop step
+
+        return las
 
 
 class ConvertUnits(Step):
@@ -69,16 +139,16 @@ class ConvertUnits(Step):
         """
         check = {
             "Input has LATI and LONG params.": (
-                "LATI" in input_.params and "LONG" in input_.params
+                "LATI" in input_.well and "LONG" in input_.well
             )
         }
-        if all(check):
+        if any(check.values()):
             self.input_ = input_
             self.global_cfg = global_cfg
             return True
         else:
-            self.logger.warning(
-                "%s did not pass input checks [%s] for file %s",
+            self.logger.critical(
+                "KnownException: %s did not pass input checks [%s] for file %s",
                 type(self).__name__,
                 check,
                 global_cfg["input_"].name,
@@ -93,12 +163,16 @@ class ConvertUnits(Step):
             occurs (error is logged for visibility).
         """
         try:
-            # First normalise precision, then derive UTM coordinates.
-            las = check_latlon(self.input_)
-            las = calc_utm(las)
+            las = calc_utm(self.input_)
+            las = clean_latlon(las)
+            las = convert_depth_unit(
+                las,
+                self.global_cfg["expert_config"],
+                self.global_cfg["database_df"],
+            )
             return las
-        except Exception as exc:  # pragma: no cover - depends on I/O and lat/lon
-            self.logger.info(
+        except Exception as exc:
+            self.logger.critical(
                 "KnownException:",
                 exc_info=True,
                 extra={
@@ -117,6 +191,90 @@ class ConvertUnits(Step):
         save_las function.
         """
         save_las(self.output, self.name, self.global_cfg)
+
+
+# Conversion information from SME
+
+# # Convert caliper data to inches
+# merged_df.loc[merged_df['CAL_UNITS'] == 'nan', 'CAL_OUT'] = merged_df['CAL']
+# merged_df.loc[merged_df['CAL_UNITS'] == 'CM', 'CAL_OUT'] = merged_df['CAL']/2.54
+# merged_df.loc[merged_df['CAL_UNITS'] == 'MM','CAL_OUT'] = merged_df['CAL']/25.4
+# merged_df.loc[merged_df['CAL_UNITS'] == 'IN', 'CAL_OUT'] = merged_df['CAL']
+
+# # Convert density data to g/c3
+# merged_df.loc[merged_df['DENS_UNITS'] == 'nan', 'DENS_OUT'] = merged_df['DENS']
+# merged_df.loc[merged_df['DENS_UNITS'] == 'G/C3', 'DENS_OUT'] = merged_df['DENS']
+
+# # Convert density data to g/c3
+# merged_df.loc[merged_df['DCOR_UNITS'] == 'nan', 'DCOR_OUT'] = merged_df['DCOR']
+# merged_df.loc[merged_df['DCOR_UNITS'] == 'G/C3', 'DCOR_OUT'] = merged_df['DCOR']
+
+# # Convert compressional data to us/f
+# merged_df.loc[merged_df['DTC_UNITS'] == 'nan', 'DTC_OUT'] = merged_df['DTC']
+# merged_df.loc[merged_df['DTC_UNITS'] == 'US/F', 'DTC_OUT'] = merged_df['DTC']
+
+# # Convert shear data to us/f
+# merged_df.loc[merged_df['DTS_UNITS'] == 'nan', 'DTS_OUT'] = merged_df['DTS']
+# merged_df.loc[merged_df['DTS_UNITS'] == 'US/F', 'DTS_OUT'] = merged_df['DTS']
+
+# # Convert gammaray data to gapi
+# merged_df.loc[merged_df['GR_UNITS'] == 'nan', 'GR_OUT'] = merged_df['GR']
+# merged_df.loc[merged_df['GR_UNITS'] == 'GAPI', 'GR_OUT'] = merged_df['GR']
+
+# # Convert neutron data to V/V
+# merged_df.loc[merged_df['NEUT_UNITS'] == 'nan', 'NEUT_OUT'] = merged_df['NEUT']
+# merged_df.loc[merged_df['NEUT_UNITS'] == '%', 'NEUT_OUT'] = merged_df['NEUT']/100
+# merged_df.loc[merged_df['NEUT_UNITS'] == 'V/V', 'NEUT_OUT'] = merged_df['NEUT']
+
+# # Convert deep resistivity data to ohmm
+# merged_df.loc[merged_df['RESD1_UNITS'] == 'nan', 'RESD1_OUT'] = merged_df['RESD1']
+# merged_df.loc[merged_df['RESD1_UNITS'] == 'OHMM', 'RESD1_OUT'] = merged_df['RESD1']
+
+# # Convert deep resistivity data to ohmm
+# merged_df.loc[merged_df['RESD2_UNITS'] == 'nan', 'RESD2_OUT'] = merged_df['RESD2']
+# merged_df.loc[merged_df['RESD2_UNITS'] == 'OHMM', 'RESD2_OUT'] = merged_df['RESD2']
+
+# # Convert gammaray data to gapi
+# merged_df.loc[merged_df['RESM_UNITS'] == 'nan', 'RESM_OUT'] = merged_df['RESM']
+# merged_df.loc[merged_df['RESM_UNITS'] == 'OHMM', 'RESM_OUT'] = merged_df['RESM']
+
+# # Convert gammaray data to gapi
+# merged_df.loc[merged_df['RESS_UNITS'] == 'nan', 'RESS_OUT'] = merged_df['RESS']
+# merged_df.loc[merged_df['RESS_UNITS'] == 'OHMM', 'RESS_OUT'] = merged_df['RESS']
+
+# # Convert spontaneous potential data to mV
+# merged_df.loc[merged_df['SP_UNITS'] == 'nan', 'SP_OUT'] = merged_df['SP']
+# merged_df.loc[merged_df['SP_UNITS'] == 'MV', 'SP_OUT'] = merged_df['SP']
+
+# # Convert photoelectric effect data to B?E
+# merged_df.loc[merged_df['PE_UNITS'] == 'nan', 'PE_OUT'] = merged_df['PE']
+# merged_df.loc[merged_df['PE_UNITS'] == 'B/E', 'PE_OUT'] = merged_df['PE']
+
+# # Convert potassium data to %
+# merged_df.loc[merged_df['POTA_UNITS'] == 'nan', 'POTA_OUT'] = merged_df['POTA']
+# merged_df.loc[merged_df['POTA_UNITS'] == 'V/V', 'POTA_OUT'] = merged_df['POTA']*100
+# merged_df.loc[merged_df['POTA_UNITS'] == 'PPM', 'POTA_OUT'] = merged_df['POTA']/10000
+# merged_df.loc[merged_df['POTA_UNITS'] == '%', 'POTA_OUT'] = merged_df['POTA']
+
+# # Convert thorium data to ppm
+# merged_df.loc[merged_df['THOR_UNITS'] == 'nan', 'THOR_OUT'] = merged_df['THOR']
+# merged_df.loc[merged_df['THOR_UNITS'] == 'PPM', 'THOR_OUT'] = merged_df['THOR']
+# merged_df.loc[merged_df['THOR_UNITS'] == '%', 'THOR_OUT'] = merged_df['THOR']*10000
+
+# # Convert uranium data to ppm
+# merged_df.loc[merged_df['URAN_UNITS'] == 'nan', 'URAN_OUT'] = merged_df['URAN']
+# merged_df.loc[merged_df['URAN_UNITS'] == 'PPM', 'URAN_OUT'] = merged_df['URAN']
+# merged_df.loc[merged_df['URAN_UNITS'] == '%', 'URAN_OUT'] = merged_df['URAN']*10000
+
+# # Convert sonic porosity data to V/V
+# #merged_df.loc[merged_df['SPOR_UNITS'] == 'nan', 'SPOR_OUT'] = merged_df['SPOR']
+# #merged_df.loc[merged_df['SPOR_UNITS'] == '%', 'SPOR_OUT'] = merged_df['SPOR']/100
+# #merged_df.loc[merged_df['SPOR_UNITS'] == 'V/V', 'SPOR_OUT'] = merged_df['SPOR']
+
+# # Convert density porosity data to V/V
+# merged_df.loc[merged_df['DPOR_UNITS'] == 'nan', 'DPOR_OUT'] = merged_df['DPOR']
+# merged_df.loc[merged_df['DPOR_UNITS'] == '%', 'DPOR_OUT'] = merged_df['DPOR']/100
+# merged_df.loc[merged_df['DPOR_UNITS'] == 'V/V', 'DPOR_OUT'] = merged_df['DPOR']
 
 
 # # these are common units and their conversion factors

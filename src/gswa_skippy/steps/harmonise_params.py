@@ -5,103 +5,26 @@ from __future__ import annotations
 import json
 import logging
 import re
+from pathlib import Path
 from typing import Any
 
+import gswa_atratus
 import lasio
 import pandas as pd
 from fuzzywuzzy import fuzz
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
-from gswa_skippy.steps.common import save_las
+from gswa_skippy.steps.common import (
+    save_las,
+    check_unit_needs_conversion,
+    convert_unit,
+    SmeIssue,
+    MnemonicIssue,
+)
 
 logger = logging.getLogger(__name__)
 
 temp_ = "temp_"
-
-# def configure_params(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
-#     """Drop unconfigured parameters and rename remaining to their preferred alias.
-
-#     This uses the param_alias config in the expert config.
-#     """
-#     in_param_count = len(las.params)
-
-#     las_params = set(las.params.keys())
-#     cfg_params = set(itertools.chain.from_iterable(cfg.values()))
-#     preferred_aliases = set(cfg.keys())
-
-#     configured_params = {p for p in las_params if p in cfg_params}
-#     unconfigured_params = {p for p in las_params if p not in configured_params}
-
-#     drop_param_count = len(unconfigured_params)
-#     logger.debug(
-#         f"Will delete {drop_param_count} unconfigured parameters [{unconfigured_params}]."
-#     )
-#     for param in unconfigured_params:
-#         las.params.__delitem__(param)
-
-#     # Check for redundant params - keep and rename only the top ranked
-#     # These are the configured params that have non-preferred names
-#     alias_lookup = invert_dict(cfg)
-#     rename_params = (p for p in configured_params if p not in preferred_aliases)
-#     rename_todo = {p: alias_lookup[p] for p in rename_params}
-
-#     while rename_todo:
-#         param, pref_alias = rename_todo.popitem()
-#         if pref_alias in rename_todo.values():
-#             # There is more than one param to consider for the preferred alias.
-#             for alias in cfg[pref_alias][1:]:
-#                 # Check through the alias group. Ordered, the first match is the best.
-#                 if alias == param:
-#                     # Our todo param is the best available alias
-#                     las.params[alias].descr = f"(Was {param}: {las.params[alias].descr})"  # fmt: skip
-#                     las.params[alias].mnemonic = pref_alias
-#                     break
-#                 elif alias in rename_todo:
-#                     # Our todo param is a redundant alias
-#                     las.params.__delitem__(param)
-#                     drop_param_count += 1
-#                     break
-#         else:  # Only one parameter to choose for best alias
-#             las.params[param].descr = f"(Was {param}: {las.params[param].descr})"
-#             las.params[param].mnemonic = pref_alias
-
-#     if any(p for p in las.params.keys() if p not in cfg_params):
-#         logger.error("Unconfigured or un-renamed params still exist in las file.")
-
-#     if len(las.params) != in_param_count - drop_param_count:
-#         gdt.CodeError("Count of Input vs output LAS parameters does not make sense.")
-#         logger.error("Parameters went unaccounted.", exc_info=True)
-
-#     return las
-
-
-# def invert_dict(cfg: dict) -> dict:
-#     """Create a {v0:k0,...,v4:k1} dictionary for dict like {k0: [v0,v1,v2], k1: [v3,v4]}.
-
-#     k and v must be strings. Does not support duplicated values.
-#     """
-#     inverted_dict = {}
-#     for key, list_ in cfg.items():
-#         for item in list_:
-#             if item in inverted_dict:
-#                 Exception(f"Duplicate value for {item} in dict.")
-#                 logger.critical("Expert config contains duplicate aliases.")
-#             inverted_dict[item] = key
-#             # inverted_dict[item] = {key: list_.index(item)}
-#     return inverted_dict
-
-
-# def apply_descriptions(las: lasio.LASFile, cfg: dict) -> lasio.LASFile:
-#     """Apply preferred descriptions to params that have been standardised already.
-
-#     Assumes that las has passed through configure_params().
-#     """
-#     for param in las.params:
-#         try:
-#             param.descr = f"{cfg[param.mnemonic]} " + param.descr
-#         except KeyError:
-#             logger.debug(f"param [{param.mnemonic}] has no configured description.")
-#     return las
 
 
 def prepare_headers(
@@ -130,30 +53,39 @@ def prepare_headers(
 
     Note:
         LAS files written and re-read will convert ``temp_`` to ``TEMP_`` due to
-        case normalization. The DLM (delimiter) parameter receives special
-        handling to maintain compatibility with lasio library conventions.
+        case normalization.
+        The DLM (delimiter) parameter receives special handling to maintain
+        compatibility with lasio library conventions.
     """
     # Process each configured section (skip curves - handled separately)
     for section, mnemonics in cfg["Sections"].items():
         if section == "Curve_alias":
             continue  # Curves are handled in a separate step.
         for mnemonic in mnemonics:
-            # Preserve existing value from original header
-            prior_value = las.sections[section].get(mnemonic, "").value
+            # Preserve existing value from original header if present
+            item = las.sections[section].get(mnemonic, "")
+            prior_value = item.value
+            prior_unit = item.unit
+
+            # Check and try to convert unit if necessary.
+            target_unit = cfg["Units"].get(mnemonic, "")
+            if check_unit_needs_conversion(item, target_unit):
+                item, _ = convert_unit(item, target_unit)
 
             # Create temporary header with standardised configuration
             temp_section = las.sections[section].get(f"{temp_}{mnemonic}", add=True)
-            temp_section.value = prior_value
-            temp_section.unit = cfg["Units"].get(mnemonic, "")
-            # Store metadata as JSON for later processing
+            temp_section.value = item.value
+            temp_section.unit = item.unit
+
+            # Store metadata as JSON for processing in later steps
             temp_section.descr = json.dumps(
                 dict(
-                    unit=las.sections[section].get(mnemonic).unit,
-                    old_descr=las.sections[section].get(mnemonic).descr,
+                    old_unit=prior_unit,
+                    new_unit=item.unit,
+                    old_descr=item.descr,
                     new_descr=cfg["Descriptions"].get(mnemonic, "Not used"),
                 )
             )
-            # We use this dictionary to rewrite a human-readable descr after further updates
 
     # DLM is handled by lasio in a generally useful way, but can break things here.
     try:
@@ -161,6 +93,57 @@ def prepare_headers(
         las.version[f"temp_DLM"].mnemonic = "DLM"
     except KeyError:  # DLM wasn't present in input las. Lasio will include it.
         pass
+
+    return las
+
+
+def populate_critical_mnemonics(
+    las: lasio.LASFile,
+    las_filename: Path,
+    critical_mnemonics: list[str] = ["WELL"],
+    temp_: str = temp_,
+) -> lasio.LASFile:
+    """Try really hard to find Mnemonics that are critical to later functionality.
+
+    For example, finding WELL name in any of the sections, or the filename.
+    This substep must come before the fuzzymatch_db substep, which depends on
+    a value for WELL.
+
+    Args:
+        las: LAS file object at early processing stage, containing original headers.
+        las_filename: Filename of the open LAS file.
+        critical_mnemonics: List of mnemonics that must have values.
+        temp_: Overwrite the global temp_ string, that will be added to the mnemonics
+            specified. This is used during tests.
+
+    Returns:
+        Modified LAS file with required mnemonics populated if possible.
+
+    Raises:
+        Mnemonic_Issue: If a required mnemonic cannot be determined.
+    """
+
+    def _search(mnemonic: str):
+        """Returns the section a mnemonic is in, if it is present in the LAS."""
+        for section in las.sections:
+            if mnemonic in las.sections[section]:
+                return section
+
+    for mnemonic in critical_mnemonics:
+        temp_mnemonic = temp_ + mnemonic
+        section = _search(temp_mnemonic)
+        if not section:  # In all other instances, we can't do anything
+            raise MnemonicIssue(
+                f"A value for [{mnemonic}] could not be found, and it was marked as required."
+            )
+        elif not las.sections[section].get(temp_mnemonic).value:
+            if mnemonic in ["WELL"]:
+                # Hope the filename contains the WELL value.
+                las.well[temp_mnemonic].value = las_filename.stem
+            else:
+                raise MnemonicIssue(
+                    f"A value for [{mnemonic}] could not be found, and it was marked as required."
+                )
 
     return las
 
@@ -197,16 +180,17 @@ def populate_values(
         - Items with value "NOTFOUND" are deleted except for elevation references
         - UPPERCASE ``temp_`` prefixes indicate unexpected file write/read cycle
     """
-    special_mnemonics = [  # Mnemonics that shouldn't be handled here
+    special_mnemonics = [  # Mnemonics with special treatment at the end of this function
         # These will be blank.
         "API",
         "CNTY",
-        "CTRY",  # , or say "Australia"
         # Populated by convert_units
         "XCOORD",
         "YCOORD",
         # Misconfigured
         "RMFB",  # Currently AFB is the preferred alias.
+        # Hardcoded
+        "CTRY",  # = Australia
     ]
 
     sections = ["Version", "Well", "Parameter"]
@@ -247,12 +231,12 @@ def populate_values(
                 h.mnemonic = old_mnemonic  # Rename temp to original
                 h.descr = (
                     d["new_descr"]
-                    + f' # Source "{new_mnemonic} , {d["unit"]} {h.value}; {old_descr}"'
+                    + f' # Source "{new_mnemonic} , {d["old_unit"]} {h.value}; {old_descr}"'
                 )
                 h.value = new_value
 
-                if h.value in ["NOTFOUND"]:
-                    if h.mnemonic in ["EKB", "ERT", "EDF"]:
+                if h.value in ["NOTFOUND", "NOTCNFGD"]:
+                    if h.mnemonic in ["DATUM", "EKB", "ERT", "EDF"]:
                         pass  # These are deleted after populate_datums()
                     else:
                         logger.debug(
@@ -263,6 +247,9 @@ def populate_values(
 
             else:  # Remove the original mnemonics - this will ensure correct ordering in las file
                 del las.sections[section][h.mnemonic]
+
+    # Hardcode the items noted above
+    las.well.CTRY.value = "Australia"
 
     return las
 
@@ -300,12 +287,7 @@ def _populate_value_from_alias(
     try:
         mnemonic_aliases = cfg[mnemonic]
     except KeyError:
-        return (
-            "",
-            "NOTFOUND",
-            "Aliases for this value were not present in the config, perhaps it was"
-            " configured to come from an online database but not found.",
-        )
+        return ("", "NOTCNFGD", "Aliases are not defined in the SME config.")
     for alias in mnemonic_aliases:
         for section in sections:
             if alias in las.sections[section]:
@@ -314,10 +296,15 @@ def _populate_value_from_alias(
                     las.sections[section][alias].value,
                     las.sections[section][alias].descr,
                 )
-    return ("", "NOTFOUND", "An aliased value could not be determined.")
+    else:  # No aliases found in any section of this file
+        return (
+            "",
+            "NOTFOUND",
+            "No configured aliases of this mnemonic exist in the LAS file.",
+        )
 
 
-def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
+def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame | None) -> pd.Series | None:
     """Find the best matching database record for the current LAS file.
 
     Performs fuzzy string matching on well names with additional numeric validation.
@@ -345,6 +332,9 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
         TODO: Handle re-entry wells with same numeric component but different suffixes.
         Fuzzy score threshold of 80 provides good balance between precision and recall.
     """
+    if mdf is None:
+        return None  # No match if there's no Database.
+
     # Extract and normalize well name for fuzzy matching
     well = las.well.get(f"{temp_}WELL").value
     # Normalize: lowercase, replace hyphens/underscores with spaces for consistent matching
@@ -353,32 +343,22 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
     well_parts = re.findall(r"\w+", well_norm)
     # well_txt = "-".join(well_parts[:-1])
     # Extract numeric component (typically the last part) for secondary validation
-    # e.g., "wellname 02" -> "02", used to distinguish wells with same name
-    well_num = well_parts[-1]
+    # e.g., "wellname 02A" -> "02A", used to distinguish wells with same name
+    las_well_suffix = well_parts[-1].upper()
     # well_num = re.findall(r"\d+", well)
 
     # Calculate fuzzy match score for each database record against normalized well name
     mdf.loc[:, "well_fuzz"] = _calc_fuzz_ratio(mdf["WELL"], well_norm)
-    # NOTE Julie C. had mentioned extending this to include searching the file name for possible matches.
 
     # Find all entries with the highest fuzzy score, and populate the numeric component of their name
-    well_score = mdf["well_fuzz"].max()
-    is_best_match = mdf["well_fuzz"] == well_score
-    mdf.loc[is_best_match, "well_num"] = (
-        mdf.loc[is_best_match, "WELL"].str.extract(r"(\d+)").iloc[:, 0].astype(float)
-    )
+    best_score = mdf["well_fuzz"].max()
+    is_best_match = mdf["well_fuzz"] == best_score
     matches = mdf[is_best_match]
 
-    # Then, if a suitably high match is found, select the "correct" well number.
-    if well_score > 80:
-        match = matches[matches["well_num"] == float(well_num)]
-        if len(match) > 1:
-            raise NotImplementedError("Fuzzy logic is hard.")
-        return match
-    else:
-        logger.info(
+    if best_score < 80:
+        logger.warning(
             f"KnownException: No fuzzy match for {well}, nearest match was"
-            f" {matches['WELL'][0]} with {well_score=}.",
+            f" {matches['WELL'].iloc[0]} with {float(best_score)=:.1f}.",
             exc_info=True,
             extra={
                 "process_": "Skippy",
@@ -386,6 +366,27 @@ def fuzzymatch_db(las: lasio.LASFile, mdf: pd.DataFrame) -> pd.Series | None:
             },
         )
         return None
+    else:  # A suitably high match was found, select the one with the "correct" well suffix.
+        db_well_suffix = (
+            mdf.loc[is_best_match, "WELL"]
+            .str.extract(r"[_\s-]?(\w+)$")
+            .iloc[:, 0]
+            .astype(str)
+        )
+        mdf.loc[is_best_match, "well_suffix"] = db_well_suffix
+        matches = mdf[is_best_match]
+        match = matches[matches["well_suffix"] == las_well_suffix]
+
+        if len(match) > 1:
+            raise SmeIssue(
+                f"More than one database entry was found for [{well}]: UBIs: {[m for m in match['UBI']]}."
+                f" We cannot currently distinguish which should be used."
+            ) from NotImplementedError
+        elif len(match) == 0:
+            # raise SmeIssue(f"No database entry was found for [{well}].")
+            match = None
+
+        return match
 
 
 def _calc_fuzz_ratio(text_series: pd.Series, target_string: str) -> pd.Series:
@@ -474,7 +475,7 @@ def id_lookup(las: lasio.LASFile, luts: dict[str, Any] | None = None) -> lasio.L
             # Chain conversions: value -> float -> int -> str to handle various formats
             # e.g., "1.0" -> 1.0 -> 1 -> "1" for consistent lookup
             las_datum_val = las.sections[section].get(mnemonic).value
-            if las_datum_val:
+            if las_datum_val and las_datum_val != "NOTCNFGD":
                 id_value = str(int(float(las_datum_val)))
                 # Lookup the human-readable name for this ID
                 id_name = lut.get(id_value)
@@ -489,7 +490,7 @@ def id_lookup(las: lasio.LASFile, luts: dict[str, Any] | None = None) -> lasio.L
                         "referred to by the corresponding Lookup Table."
                     )
             else:
-                logger.info("KnownException: A Datum reference value was not found.")
+                logger.warning("KnownException: A Datum reference value was not found.")
 
     return las
 
@@ -521,7 +522,8 @@ def populate_datums(
     """
     datum = las.params.get("DATUM").value
     if not datum:
-        las.params.DATUM.value = "NOTFOUND"
+        las.params.DATUM = "NOTFOUND"
+
     if db_match is not None:
         descr = (
             f"{las.params.get(datum).descr.split('#')[0]}"
@@ -532,8 +534,8 @@ def populate_datums(
     else:
         pass  # TODO consider appropriate behaviour here - keep all elev fields?
 
-    for param in ["EKB", "ERT", "EDF"]:
-        if las.params.get(param).value == "NOTFOUND":
+    for param in ["EKB", "ERT", "EDF", "DATUM"]:
+        if las.params.get(param).value in ["NOTFOUND", "NOTCNFGD"]:
             del las.params[param]
 
     return las
@@ -556,7 +558,9 @@ def use_ubi_for_uwi(las: lasio.LASFile) -> lasio.LASFile:
         WAPIMS uses a local "UWI" system that differs from international standards.
         The UBI parameter contains the proper international UWI format.
     """
-    las.well.UWI = las.well.UBI.value
+    ubi = las.well.get("UBI")
+    if ubi:  # we won't have one if we don't have a DB match, or one in the orignal file
+        las.well.UWI.value = las.well.UBI.value
     return las
 
 
@@ -605,15 +609,17 @@ class HarmoniseParams(Step):
         """
         check = {
             "Input is valid": isinstance(input_, lasio.LASFile),
+            "LAS file has an alias of a DEPTH curve": input_.curves[0].mnemonic
+            in global_cfg["expert_config"]["Sections"]["Curve_alias"]["DEPTH"],
             "Parameter config exists": "Sections" in global_cfg["expert_config"]
             and isinstance(global_cfg["expert_config"]["Sections"], dict),
         }
-        if all(check):
+        if all(check.values()):
             self.input_ = input_
             self.global_cfg = global_cfg
             return True
         else:
-            self.logger.warning(
+            self.logger.critical(
                 "%s did not pass input checks [%s] for file %s",
                 type(self).__name__,
                 check,
@@ -638,10 +644,11 @@ class HarmoniseParams(Step):
         """
         # Extract configuration and database from global settings
         config: dict = self.global_cfg["expert_config"]
-        db_df: pd.DataFrame = self.global_cfg.get("database_df", None)
+        db_df: pd.DataFrame | None = self.global_cfg.get("database_df", None)
         try:
             # Execute harmonisation workflow
             las = prepare_headers(self.input_, config)
+            las = populate_critical_mnemonics(las, self.global_cfg["input_"])
             db_match = fuzzymatch_db(las, db_df)  # May return None if no match
             las = populate_values(las, config, db_match)
             las = id_lookup(las, luts=None)  # Convert database IDs to readable values
@@ -649,7 +656,7 @@ class HarmoniseParams(Step):
             las = use_ubi_for_uwi(las)  # Standardise well identifier
             return las
         except Exception as exc:
-            self.logger.info(
+            self.logger.warning(
                 "KnownException:",
                 exc_info=True,
                 extra={

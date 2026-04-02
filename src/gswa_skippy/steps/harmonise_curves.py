@@ -8,9 +8,9 @@ import logging
 from typing import Any
 
 import lasio
-from geo_digital_tools.cygnet import Step
+from gswa_atratus.cygnet import Step
 
-from gswa_skippy.steps.common import save_las
+from gswa_skippy.steps.common import save_las, check_unit_needs_conversion, convert_unit
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +59,7 @@ class HarmoniseCurves(Step):
         for k, t in zip(required_global_keys, required_global_types):
             if k in global_cfg.keys():
                 if not isinstance(global_cfg[k], t):
-                    self.logger.info(
+                    self.logger.critical(
                         f"KnownException: Global : {k} was wrong type {t}.",
                         exc_info=True,
                         extra={
@@ -70,7 +70,7 @@ class HarmoniseCurves(Step):
                     )
                     check.append(False)
             else:
-                self.logger.info(
+                self.logger.critical(
                     f"KnownException: Global : {k} missing.",
                     exc_info=True,
                     extra={
@@ -83,7 +83,7 @@ class HarmoniseCurves(Step):
 
         if not isinstance(input_, lasio.LASFile):
             check.append(False)
-            self.logger.info(
+            self.logger.critical(
                 f"KnownException: Input was wrong type {t}.",
                 exc_info=True,
                 extra={
@@ -118,14 +118,16 @@ class HarmoniseCurves(Step):
         config = self.global_cfg["expert_config"]
         meta_alias_config = config["Sections"]["Curve_alias"]
         descr_config = config["Descriptions"]
+        units_config = config["Units"]
 
         try:
             las = del_low_rank_curves(self.input_, meta_alias_config)
             las = set_curve_mnemonic(las, meta_alias_config)
-            las = set_curve_descriptions(las, descr_config)
+            las = set_curve_units(las, units_config)
+            las = set_curve_descriptions(las, descr_config)  # Perform last for json
             return las
         except Exception as exc:
-            self.logger.info(
+            self.logger.warning(
                 "KnownException:",
                 exc_info=True,
                 extra={
@@ -184,6 +186,10 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASF
     configured preferred aliases. The original mnemonic is preserved in a temporary
     attribute for later use in curve descriptions.
 
+    Lasio has special handling of curves with duplicate names. It will append
+    ``:1``, ``:2``, etc, to the mnemonic, and store the original mnemonic in
+    ``Lasio.CurveItem.original_mnemonic``.
+
     Args:
         las: LAS file object with curves to be renamed.
         config: Curve alias configuration dictionary mapping preferred mnemonics to
@@ -210,10 +216,11 @@ def set_curve_mnemonic(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASF
             curve.mnemonic_temp = None
     if delete_mnemonics:
         logger.debug(
-            f"Curves {delete_mnemonics} do not appear in config."
+            f"KnownException: Curves {delete_mnemonics} are not configured."
             " They will be deleted from the LAS file."
         )
-        # TODO las.delete_curve(curve.mnemonic)
+        for m in delete_mnemonics:
+            las.delete_curve(m)
     return las
 
 
@@ -242,7 +249,7 @@ def set_curve_descriptions(las: lasio.LASFile, config: dict[str, Any]) -> lasio.
         try:
             curve.descr = (
                 config[curve.mnemonic]
-                + f" # Source File Mnemonic [{curve.mnemonic_temp}]"
+                + f' # Source "{curve.mnemonic_temp}, {curve.unit} {curve.value}; {curve.descr}"'
             )
         except KeyError as exc:
             logger.debug(
@@ -250,6 +257,16 @@ def set_curve_descriptions(las: lasio.LASFile, config: dict[str, Any]) -> lasio.
                 " aren't touched by this function.",
                 exc_info=True,
             )
+    return las
+
+
+def set_curve_units(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LASFile:
+    """Update curve units with standardised text, failing if it needs conversion."""
+    for curve in las.curves[:]:
+        unit = config.get(curve.mnemonic, "")
+        if check_unit_needs_conversion(curve, unit):
+            curve, unit = convert_unit(curve, unit)
+        curve.unit = unit
     return las
 
 
@@ -279,7 +296,8 @@ def del_low_rank_curves(las: lasio.LASFile, config: dict[str, Any]) -> lasio.LAS
         curve_group = [c.mnemonic for c in las.curves[:] if c.mnemonic in alias_group]
 
         # Find the highest-ranked alias present in the file
-        # The first match in the alias_group list is the preferred (top-ranked) curve
+        # TODO The first match in the alias_group list is assumed as the preferred curve
+        # This is not necessarily true. More information could be pulled from the description.
         top_alias = ""
         for alias in alias_group:
             if alias in curve_group:

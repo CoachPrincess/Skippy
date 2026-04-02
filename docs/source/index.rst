@@ -67,3 +67,5 @@ Documentation Guide
 
    GitHub Repository <https://github.com/Geological-Survey-of-Western-Australia/skippy>
    Issue Tracker <https://github.com/Geological-Survey-of-Western-Australia/skippy/issues>
+   PyPi Page <https://pypi.org/project/gswa-skippy>
+   GSWA-Atratus <https://gswa-atratus.readthedocs.io>

@@ -25,13 +25,13 @@ Skippy exists to impose order on these data, by asserting a number of rules defi
 Key Features
 ------------
 
-- Harmonises LAS files
-- Customisable for SME requirements
+- Harmonises LAS files to consistent standard
+- Customisable for Subject Matter Expert (SME) requirements
 - Standardises mnemonics, descriptions, and other information
 - Harmonises Curve metadata and unit conversion
 - Helpful logging system to document code and data issues
 - Deviation survey calculations using wellpathpy
-- Integration with WAPIMS (Western Australian Petroleum and Geothermal Information Management System)
+- Integration possible with SQL databases
 
 Customisable by Subject Matter Experts
 --------------------------------------
@@ -49,12 +49,13 @@ Data Access
 -----------
 
 WAPIMS (Western Australian Petroleum and Geothermal Information Management System) is the relevant database for GSWA data.
+If a connection or export of the database tables are available, Skippy can pull updated information from these sources.
 
 License and Acknowledgements
 ----------------------------
 
 This project utilises *lasio* https://pypi.org/project/lasio/ for document parsing and *wellpathpy* https://pypi.org/project/wellpathpy/ to compute deviation paths respectively.
-This project uses GSWA's companion package ``geo-digital-tools``.
+This project uses GSWA's companion package ``gswa-atratus``.
 It does so without modification to the above packages.
 
 This project is subject to copyright.
