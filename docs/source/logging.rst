@@ -5,7 +5,7 @@ This logging system is intended to generate reports that help identify and prior
 These logs and exceptions are split into those relevant to the SME, and those addressable by the developer/maintainers.
 For example in Skippy, if files are failing due to an unknown mnemonic, the SME can focus on defining it within the SME config.
 
-To initialise this logging system, call ``gdt.use_gdt_logging()`` near the top of the script, shown in the logging section of :doc:`workflow`. 
+To initialise this logging system, call ``atratus.use_gdt_logging()`` near the top of the script, shown in the logging section of :doc:`workflow`. 
 Skippy also includes a custom exception hook which will log errors that cause the application to quit unexpectedly.
 
 When a Process fails, consult the logs in the configured ``output_dir``:

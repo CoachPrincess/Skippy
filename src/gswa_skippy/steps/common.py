@@ -8,18 +8,18 @@ import logging
 from pathlib import Path
 from typing import Any
 
-import gswa_atratus as gdt
+import gswa_atratus as atratus
 import lasio
 import pandas as pd
 
 logger = logging.getLogger(__name__)
 
 
-class SmeIssue(gdt.KnownException):
+class SmeIssue(atratus.KnownException):
     pass
 
 
-class DevIssue(gdt.KnownException):
+class DevIssue(atratus.KnownException):
     pass
 
 
@@ -60,12 +60,12 @@ def load_database_dataframe(db_cfg_path: str | None) -> pd.DataFrame | None:
         )
 
     try:
-        # Establish connection to external database using GDT framework
-        db_engine, db_metadata = gdt.connect(db_cfg_path)
+        # Establish connection to external database using atratus framework
+        db_engine, db_metadata = atratus.connect(db_cfg_path)
 
         # Load and execute parameter harmonisation query
-        statement = gdt.load_statement(db_cfg_path, db_engine, db_metadata)
-        db_df = gdt.select(db_engine, statement, mnemonics=mnemonics)
+        statement = atratus.load_statement(db_cfg_path, db_engine, db_metadata)
+        db_df = atratus.select(db_engine, statement, mnemonics=mnemonics)
 
     except:
         # Log connection failures and return None values to indicate failure

@@ -16,7 +16,7 @@ import itertools
 import json
 from pathlib import Path
 
-import gswa_atratus as gdt
+import gswa_atratus as atratus
 from gswa_atratus import cygnet
 from tqdm import tqdm
 
@@ -47,7 +47,7 @@ if __name__ == "__main__":
     output_dir.mkdir(exist_ok=True, parents=True)
 
     # Configure standard logging
-    logger = gdt.use_gdt_logging(
+    logger = atratus.use_gdt_logging(
         name="gswa_skippy",
         log_dir=output_dir,
         use_excepthook=True,

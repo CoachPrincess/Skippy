@@ -102,7 +102,7 @@ The breakdown of the main script starts with importing the required packages and
     :linenos:
     :lineno-start: 1
     
-    import gswa_atratus as gdt  # Other packages are not shown
+    import gswa_atratus as atratus  # Other packages are not shown
     import gswa_skippy as skippy
 
 First, the SME config described in :ref:`sme_config` is loaded.
@@ -138,13 +138,13 @@ Then, if configured, the external database is queried for metadata updates to ap
 
 .. _logging code:
 
-Next, the workflow initiates the Geo Digital Tools logging system. See :doc:`logging` for details.
+Next, the workflow initiates the gswa-atratus logging system. See :doc:`logging` for details.
 
 .. code-block:: python
     :linenos:
     :lineno-start: 18
 
-    logger = gdt.use_gdt_logging(
+    logger = atratus.use_gdt_logging(
         name="gswa_skippy",
         log_dir=output_dir,
         use_excepthook=True,
