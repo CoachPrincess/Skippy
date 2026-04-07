@@ -103,7 +103,7 @@ def populate_critical_mnemonics(
     critical_mnemonics: list[str] = ["WELL"],
     temp_: str = temp_,
 ) -> lasio.LASFile:
-    """Try really hard to find Mnemonics that are critical to later functionality.
+    r"""Try really hard to find Mnemonics that are critical to later functionality.
 
     For example, finding WELL name in any of the sections, or the filename.
     This substep must come before the fuzzymatch_db substep, which depends on
@@ -113,7 +113,7 @@ def populate_critical_mnemonics(
         las: LAS file object at early processing stage, containing original headers.
         las_filename: Filename of the open LAS file.
         critical_mnemonics: List of mnemonics that must have values.
-        temp_: Overwrite the global temp_ string, that will be added to the mnemonics
+        temp\_: Overwrite the global temp\_ string, that will be added to the mnemonics
             specified. This is used during tests.
 
     Returns:

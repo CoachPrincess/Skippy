@@ -9,7 +9,7 @@ import os
 import sys
 
 # Add the source path to sys.path
-sys.path.insert(0, os.path.abspath("."))
+sys.path.insert(0, os.path.abspath("../../src"))
 
 # Project information
 project = "Skippy"
@@ -84,10 +84,10 @@ autodoc_mock_imports = ["gswa_atratus"]
 todo_include_todos = True
 
 # Intersphinx mapping
-intersphinx_mapping = {
-    # "python": ("https://docs.python.org/3", None),
-    # "pandas": ("https://pandas.pydata.org/docs/", None),
-    # "numpy": ("https://numpy.org/doc/stable/", None),
-    # "lasio": ("https://lasio.readthedocs.io/en/latest/", None),
-    # "wellpathpy": ("https://wellpathpy.readthedocs.io/en/latest/", None),
-}
+# intersphinx_mapping = {
+#     "python": ("https://docs.python.org/3", None),
+#     "pandas": ("https://pandas.pydata.org/docs/", None),
+#     "numpy": ("https://numpy.org/doc/stable/", None),
+#     "lasio": ("https://lasio.readthedocs.io/en/latest/", None),
+#     "wellpathpy": ("https://wellpathpy.readthedocs.io/en/latest/", None),
+# }
