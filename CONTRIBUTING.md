@@ -21,7 +21,10 @@ As it stands, Skippy is stable enough to use to generate AI-ready datasets, and 
 
 ## Code of Conduct
 
-This project follows the [GSWA Code of Conduct](#link-to-CoC). By contributing, you agree to uphold this code. Please report unacceptable behaviour to [gdi.contact@dmpe.wa.gov.au](mailto:gdi.contact@dmpe.wa.gov.au?subject=Skippy%20behaviour). Please be respectful and constructive in all interactions.
+This project follows the [DMPE Code of Conduct](https://www.wa.gov.au/organisation/department-of-mines-petroleum-and-exploration/statement-of-business-ethics-dmpe).
+By contributing, you agree to the expectations under this code.
+Please report unacceptable behaviour to [gdi.contact@dmpe.wa.gov.au](mailto:gdi.contact@dmpe.wa.gov.au?subject=Skippy%20behaviour).
+Please be respectful and constructive in all interactions.
 
 ## How to contribute
 
@@ -31,7 +34,7 @@ Please let us know if something is not working as expected. If you have identifi
 
 **Before reporting a bug** 
 - Make sure you are using the latest version/are using code from the main branch.
-- Ensure the issue is not due to incompatible environments or dependencies. Read the [documentation](#link) to ensure your environment is compatible.
+- Ensure the issue is not due to incompatible environments or dependencies. Read the [documentation](https://gswa-skippy.readthedocs.io/en/latest/) to ensure your environment is compatible.
 - Check [GitHub issues](https://github.com/Geological-Survey-of-Western-Australia/Skippy/issues) to see if the bug has already been reported. If a similar open issue has already been raised, please add it as a comment rather than making a new issue.
 
 **When reporting a bug**
@@ -47,7 +50,7 @@ Please let us know if there are additional features or enhancements to the code 
 
 **Before suggesting a new feature/enhancement** 
 - Make sure you are using the latest version/are using code from the main branch.
-- Read the [documentation](#link) to ensure the feature/enhancement has not been implemented.
+- Read the [documentation](https://gswa-skippy.readthedocs.io/en/latest/) to ensure the feature/enhancement has not been implemented.
 - Check [GitHub issues](https://github.com/Geological-Survey-of-Western-Australia/Skippy/issues) to see if the feature/enhancement has already been suggested. 
 
 When suggesting a feature, provide a clear and descriptive title, and explain how the suggestion improves the project. Describe the current behaviour of the code, and how the suggestion would change it. Provide examples and use cases when useful.

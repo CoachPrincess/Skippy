@@ -30,27 +30,6 @@ Documentation Guide
    logging
    LAS_file_structure
 
-..
-   background
-   architecture
-
-.. 
-   .. toctree::
-      :maxdepth: 2
-      :caption: Deep Dive (Optional Reading)
-      :hidden:
-
-      petrophysical_background
-      domain_knowledge
-
-   .. toctree::
-      :maxdepth: 2
-      :caption: Reference
-      :hidden:
-
-      expert_config_reference
-      troubleshooting
-
 .. toctree::
    :maxdepth: 2
    :caption: API Documentation

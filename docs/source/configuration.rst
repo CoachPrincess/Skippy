@@ -56,7 +56,7 @@ Using an IDE such as VS Code can help here.
 .. note:: 
   - The config specifies a standard set of mnemonics to include in the ~V, ~W, ~P sections of the LAS files. Those that cannot be populated are dropped.
 
-  - In the ~C section, the data are more variable. Curves that directly match the top level curve or are an alias (e.g. `EHGR` and `BGCGHC` are both an alias of `GR`), will be merged in the output and named `GR`. See :ref:`curvemergeing` for further details on Curve handling.
+  - In the ~C section, the data are more variable. Curves that directly match the top level curve or are an alias (e.g. `EHGR` and `BGCGHC` are both an alias of `GR`), will be merged in the output and named `GR`.
 
 .. warning:: 
   Curves with mnemonics that are not present in the SME configuration will be removed from the harmonised LAS file.
@@ -136,7 +136,7 @@ Note that mnemonics in the provided SME config suit those found in the WAPIMS da
 
 Well metadata are queried using the ``database_well_metadata.json`` config, and used as a source of truth to add or replace values in the ~W and ~P sections.
 
-Well survey data are queried using the ``database_survey_data.json`` config, and used for desurvey calculation in :ref:`desurvey`, an optional final step.
+Well survey data are queried using the ``database_survey_data.json`` config, and used for desurvey calculation, an optional final step.
 
 Database configs use the gswa_atratus database configuration, which uses SQLAlchemy.
 The actual SQL database connection is handled by SQLAlchemy, which requires a valid connection url.

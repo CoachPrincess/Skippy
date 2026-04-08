@@ -218,11 +218,11 @@ Step Catalogue
 +=====+==================+=====================================================+
 | 0   | SafeReadLas      | Validates and reads LAS files with error handling.  |
 +-----+------------------+-----------------------------------------------------+
-| 1   | HarmoniseParams  | |Standardises ~Well and ~Param metadata, optionally |
+| 1   | HarmoniseParams  | Standardises ~Well and ~Param metadata, optionally  |
 |     |                  | populate missing values using external database     |
 |     |                  | lookup.                                             |
 |     |                  |                                                     |
-|     |                  | |The value in ``DATUM`` is used to populate the     |
+|     |                  | The value in ``DATUM`` is used to populate the      |
 |     |                  | appropriate elevation reference mnemonic (EDF, EKB, |
 |     |                  | or ERT) with the value of                           |
 |     |                  | ``DepthReferenceAboveDatum``.                       |
